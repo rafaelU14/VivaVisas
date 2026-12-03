@@ -1,8 +1,8 @@
 import 'reflect-metadata';
 import { DataSource } from 'typeorm';
 import dotenv from 'dotenv';
-import { Usuario } from './entities/Usuario.js';
-import { Cliente } from './entities/Cliente.js';
+import { Usuario } from './entities/User.js';
+import { Cliente } from './entities/Customer.js';
 import { Appointment } from './entities/Appointment.js';
 import { AppointmentParticipant } from './entities/AppointmentParticipant.js';
 import { Reminder } from './entities/Reminder.js';

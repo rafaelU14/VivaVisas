@@ -2,7 +2,7 @@ import dotenv from 'dotenv';
 import { ILike } from 'typeorm';
 import app from './infrastructure/http/app.js';
 import { AppDataSource } from './infrastructure/database/data-source.js';
-import { Usuario } from './infrastructure/database/entities/Usuario.js';
+import { Usuario } from './infrastructure/database/entities/User.js';
 import { hashPassword } from './infrastructure/http/utils/passwordService.js';
 
 dotenv.config();

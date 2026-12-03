@@ -6,6 +6,7 @@ import clientRoutes from './routes/clientRoutes.js';
 import appointmentRoutes from './routes/appointmentRoutes.js';
 import authRoutes from './routes/authRoutes.js';
 import userRoutes from './routes/userRoutes.js';
+import googleCalendarRoutes from './routes/googleCalendarRoutes.js';
 import { errorHandler } from './middlewares/errorHandler.js';
 import { apiRateLimiter } from './middlewares/rateLimitMiddleware.js';
 
@@ -44,5 +45,6 @@ app.use('/api/auth', authRoutes);
 app.use('/api/usuarios', userRoutes);
 app.use('/api/clientes', clientRoutes);
 app.use('/api/citas', appointmentRoutes);
+app.use('/api/google', googleCalendarRoutes);
 app.use(errorHandler);
 export default app;

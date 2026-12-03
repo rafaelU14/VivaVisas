@@ -95,3 +95,9 @@ export async function deleteCalendarEvent(eventId) {
   });
   return { deleted: true, googleEventId: eventId };
 }
+
+export {
+  createCalendarEvent as createEvent,
+  updateCalendarEvent as updateEvent,
+  deleteCalendarEvent as deleteEvent,
+};

@@ -1,6 +1,6 @@
 import { ILike } from 'typeorm';
 import { AppDataSource } from '../../database/data-source.js';
-import { Usuario } from '../../database/entities/Usuario.js';
+import { Usuario } from '../../database/entities/User.js';
 import { hashPassword } from '../utils/passwordService.js';
 
 export async function getUsers(req, res) {

@@ -12,10 +12,12 @@ import { apiRateLimiter } from './middlewares/rateLimitMiddleware.js';
 
 const app = express();
 
-const ALLOWED_ORIGINS = [
-  process.env.FRONTEND_URL || 'http://localhost:5173',
-  'http://localhost:3000',
-];
+const ALLOWED_ORIGINS = (
+  process.env.FRONTEND_URL || 'http://localhost:5173'
+)
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean);
 app.use(helmet());
 
 app.use(

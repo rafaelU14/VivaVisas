@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { useAuth } from '../../../context/AuthContext';
 import './AvailabilityView.css';
 
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000';
+
 export default function AvailabilityView() {
   const { token } = useAuth();
   const [selectedDate, setSelectedDate] = useState(
@@ -24,7 +26,7 @@ export default function AvailabilityView() {
           duracion: duration,
         });
         const response = await fetch(
-          `http://localhost:4000/api/citas/disponibilidad?${params.toString()}`,
+          `${API_URL}/api/citas/disponibilidad?${params.toString()}`,
           {
             headers: {
               Authorization: `Bearer ${token}`,

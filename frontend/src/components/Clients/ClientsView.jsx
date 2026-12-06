@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../../../context/AuthContext';
 import './ClientsView.css';
+import { getClients } from '../../services/clientService';
 
 export default function ClientsView() {
   const { token } = useAuth();
@@ -16,30 +17,22 @@ export default function ClientsView() {
       setIsLoading(true);
       setError('');
       try {
-        const params = new URLSearchParams({ page: '1', limit: '20' });
-        if (search.trim()) {
-          params.set('search', search.trim());
-        }
-        const response = await fetch(
-          `http://localhost:4000/api/clientes?${params.toString()}`,
-          {
-            headers: {
-              Authorization: `Bearer ${token}`,
-            },
-            signal: controller.signal,
-          }
-        );
-        const data = await response.json();
-        if (!response.ok) {
-          throw new Error(data.error || 'No se pudieron cargar los clientes.');
-        }
+        const data = await getClients({
+          token,
+          page: 1,
+          limit: 20,
+          search,
+          signal: controller.signal,
+        });
         setClients(data.data || data.clients || []);
       } catch (err) {
         if (err.name !== 'AbortError') {
           setError(err.message);
         }
       } finally {
-        setIsLoading(false);
+        if (!controller.signal.aborted){
+          setIsLoading(false);
+        }
       }
     }
 

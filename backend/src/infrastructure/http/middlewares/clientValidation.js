@@ -1,12 +1,11 @@
 import {
   normalizeEmail,
-  validatePhoneNumber,
-  normalizeEcuadorianPhone,
   validateClientDocument,
+  validateAndNormalizePhone,
 } from '../utils/contactValidation.js';
 
 export function validateClientPayload(req, res, next) {
-  const { nombres, apellidos, telefono, email, identificacion } = req.body;
+  const { nombres, apellidos, telefono, email, identificacion, countryCode } = req.body;
 
   if (!nombres || !nombres.trim()) {
     return res.status(400).json({
@@ -44,9 +43,10 @@ export function validateClientPayload(req, res, next) {
     });
   }
 
-  if (!validatePhoneNumber(telefono)) {
+  const normalizedPhone = validateAndNormalizePhone(telefono, countryCode);
+  if (!normalizedPhone) {
     return res.status(400).json({
-      error: 'El número de teléfono es inválido o no cumple con el formato (+593 para Ecuador).',
+      error: 'El número de teléfono es inválido para el país seleccionado.',
       field: 'telefono',
     });
   }
@@ -54,7 +54,7 @@ export function validateClientPayload(req, res, next) {
   if (identificacion && identificacion.trim()) {
     if (!validateClientDocument(identificacion)) {
       return res.status(400).json({
-        error: 'El documento de identificación (cédula ecuatoriana o pasaporte) es inválido.',
+        error: 'El documento de identificación debe tener entre 5 y 20 caracteres alfanuméricos',
         field: 'identificacion',
       });
     }
@@ -64,7 +64,7 @@ export function validateClientPayload(req, res, next) {
   req.body.nombres = nombres.trim();
   req.body.apellidos = apellidos.trim();
   req.body.email = sanitizedEmail;
-  req.body.telefono = normalizeEcuadorianPhone(telefono);
+  req.body.telefono = normalizedPhone;
 
   next();
 }

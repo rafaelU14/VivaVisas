@@ -1,65 +1,65 @@
-import { EntitySchema } from 'typeorm';
+import { EntitySchema } from "typeorm";
 
 export const Cliente = new EntitySchema({
-  name: 'Cliente',
-  tableName: 'clientes',
+  name: "Cliente",
+  tableName: "clientes",
   columns: {
     id: {
       primary: true,
-      type: 'int',
+      type: "int",
       generated: true,
     },
     nombres: {
-      type: 'varchar',
+      type: "varchar",
       length: 100,
       nullable: false,
     },
     apellidos: {
-      type: 'varchar',
+      type: "varchar",
       length: 100,
       nullable: false,
     },
     identificacion: {
-      type: 'varchar',
+      type: "varchar",
       length: 50,
       nullable: true,
       unique: true,
     },
     telefono: {
-      type: 'varchar',
+      type: "varchar",
       length: 30,
       nullable: false,
     },
     email: {
-      type: 'varchar',
+      type: "varchar",
       length: 150,
       nullable: false,
       unique: true,
     },
     activo: {
-      type: 'boolean',
+      type: "boolean",
       default: true,
       nullable: false,
     },
     created_at: {
-      type: 'timestamp',
+      type: "timestamp",
       createDate: true,
     },
     updated_at: {
-      type: 'timestamp',
+      type: "timestamp",
       updateDate: true,
     },
   },
   relations: {
     appointments: {
-      type: 'one-to-many',
-      target: 'Appointment',
-      inverseSide: 'client',
+      type: "one-to-many",
+      target: "Appointment",
+      inverseSide: "client",
     },
     participations: {
-      type: 'one-to-many',
-      target: 'AppointmentParticipant',
-      inverseSide: 'client',
+      type: "one-to-many",
+      target: "AppointmentParticipant",
+      inverseSide: "client",
     },
   },
 });

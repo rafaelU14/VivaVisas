@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { hasFlag } from 'country-flag-icons';
+import * as Flags from 'country-flag-icons/react/3x2';
 import {
   getCountries,
   getCountryCallingCode,
@@ -30,15 +32,37 @@ const INITIAL_FORM = {
   email: '',
 };
 
-// El país no se guarda en la base de datos: se deduce del teléfono (E.164).
+function CountryFlag({ code, className = 'country-flag-icon' }) {
+  const isoCode = (code || '').toUpperCase();
+  if (!isoCode || !hasFlag(isoCode)) {
+    return (
+      <span className="country-flag-fallback" aria-hidden="true">
+        {isoCode || '—'}
+      </span>
+    );
+  }
+  const FlagIcon = Flags[isoCode];
+  return <FlagIcon className={className} title={isoCode} />;
+}
+
+function extractNationalPhone(rawPhone, countryHint) {
+  if (!rawPhone) return '';
+  const parsed = parsePhoneNumberFromString(rawPhone, countryHint);
+  return parsed?.nationalNumber || rawPhone;
+}
+
 function toForm(client) {
   if (!client) return INITIAL_FORM;
+  const countryHint = client.countryCode || client.country || undefined;
+  const parsed = parsePhoneNumberFromString(client.telefono || '', countryHint);
+  const resolvedCountry = client.countryCode || client.country || parsed?.country || 'EC';
+
   return {
     nombres: client.nombres || '',
     apellidos: client.apellidos || '',
     identificacion: client.identificacion || '',
-    countryCode: parsePhoneNumberFromString(client.telefono || '')?.country || 'EC',
-    telefono: client.telefono || '',
+    countryCode: resolvedCountry,
+    telefono: extractNationalPhone(client.telefono || '', resolvedCountry),
     email: client.email || '',
   };
 }
@@ -214,6 +238,7 @@ export default function ClientForm({ initialData, token, readOnly, onSaved, onDi
                   disabled={locked}
                 >
                   <span className="country-selector-text">
+                    <CountryFlag code={selectedCountry?.code} />
                     {selectedCountry?.label}
                   </span>
                   <span className="country-selector-arrow">▾</span>
@@ -250,6 +275,7 @@ export default function ClientForm({ initialData, token, readOnly, onSaved, onDi
                                 setCountrySearch('');
                               }}
                             >
+                              <CountryFlag code={country.code} />
                               {country.label}
                             </button>
                           </li>

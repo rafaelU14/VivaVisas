@@ -11,6 +11,9 @@ export default function AdminLayout() {
     { to: '/dashboard', label: 'Citas' },
     { to: '/clientes', label: 'Clientes' },
     { to: '/disponibilidad', label: 'Disponibilidad' },
+    ...(user?.role === 'ADMIN'
+      ? [{ to: '/usuarios', label: 'Usuarios' }]
+      : []),
   ];
 
   return (

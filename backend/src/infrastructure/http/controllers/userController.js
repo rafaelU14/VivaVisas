@@ -20,7 +20,16 @@ export async function getUsers(req, res) {
 
     const [usuarios, total] = await usuarioRepo.findAndCount({
       where,
-      select: ['id', 'nombre', 'email', 'role', 'status', 'lastLogin', 'createdAt', 'updatedAt'],
+      select: {
+        id: true,
+        nombre: true,
+        email: true,
+        role: true,
+        status: true,
+        lastLogin: true,
+        createdAt: true,
+        updatedAt: true,
+      },
       order: { id: 'DESC' },
       skip,
       take: numericLimit,

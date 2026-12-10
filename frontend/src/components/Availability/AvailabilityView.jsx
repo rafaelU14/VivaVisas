@@ -93,9 +93,13 @@ export default function AvailabilityView() {
           {slots.map((slot, index) => (
             <div key={`${slot.start || slot}-${index}`} className="slot-item">
               {slot.label ||
-                (slot.start && slot.end
-                  ? `${slot.start} - ${slot.end}`
-                  : String(slot))}
+                (slot.hora_inicio && slot.hora_fin
+                  ? `${slot.hora_inicio} - ${slot.hora_fin}`
+                  : slot.start && slot.end
+                    ? `${slot.start} - ${slot.end}`
+                    : slot.startTime && slot.endTime
+                      ? `${slot.startTime} - ${slot.endTime}`
+                      : String(slot))}
             </div>
           ))}
         </div>

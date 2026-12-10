@@ -35,3 +35,7 @@ lerna-debug.log*
 
 #AI instructions
 GEMINI.md
+
+#Spec Kit
+.agents/
+.specify/

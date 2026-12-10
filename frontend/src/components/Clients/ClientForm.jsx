@@ -1,5 +1,9 @@
-import { useEffect, useState } from 'react';
-import { getCountries, getCountryCallingCode } from 'libphonenumber-js';
+import { useState } from 'react';
+import {
+  getCountries,
+  getCountryCallingCode,
+  parsePhoneNumberFromString,
+} from 'libphonenumber-js';
 import { createClient, updateClient } from '../../services/clientService';
 import './ClientModal.css';
 
@@ -26,19 +30,27 @@ const INITIAL_FORM = {
   email: '',
 };
 
-export default function ClientModal({
-  isOpen,
-  onClose,
-  onSaved,
-  initialData,
-  token,
-}) {
-  const [formData, setFormData] = useState(INITIAL_FORM);
+// El país no se guarda en la base de datos: se deduce del teléfono (E.164).
+function toForm(client) {
+  if (!client) return INITIAL_FORM;
+  return {
+    nombres: client.nombres || '',
+    apellidos: client.apellidos || '',
+    identificacion: client.identificacion || '',
+    countryCode: parsePhoneNumberFromString(client.telefono || '')?.country || 'EC',
+    telefono: client.telefono || '',
+    email: client.email || '',
+  };
+}
+
+export default function ClientForm({ initialData, token, readOnly, onSaved, onDiscard, onDirtyChange }) {
+  const [formData, setFormData] = useState(() => toForm(initialData));
   const [fieldErrors, setFieldErrors] = useState({});
   const [serverError, setServerError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isCountryOpen, setIsCountryOpen] = useState(false);
   const [countrySearch, setCountrySearch] = useState('');
+  const locked = readOnly || isSubmitting;
 
   const isEditing = Boolean(initialData?.id);
 
@@ -50,42 +62,15 @@ export default function ClientModal({
     country.label.toLowerCase().includes(countrySearch.trim().toLowerCase())
   );
 
-  useEffect(() => {
-    if (!isOpen) return;
-    setFieldErrors({});
-    setServerError('');
-    setIsCountryOpen(false);
-    setCountrySearch('');
-    if (initialData) {
-      setFormData({
-        nombres: initialData.nombres || '',
-        apellidos: initialData.apellidos || '',
-        identificacion: initialData.identificacion || '',
-        countryCode: 'EC',
-        telefono: initialData.telefono || '',
-        email: initialData.email || '',
-      });
-    } else {
-      setFormData(INITIAL_FORM);
-    }
-  }, [isOpen, initialData]);
-
-  useEffect(() => {
-    if (!isOpen) return undefined;
-    const handleKeyDown = (e) => {
-      if (e.key === 'Escape') {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
-
-  if (!isOpen) return null;
+  // Aviso solamente: nunca bloquea el guardado
+  const dialCode = getCountryCallingCode(formData.countryCode);
+  const typed = formData.telefono.replace(/[^+\d]/g, '');
+  const phoneMismatch = typed.startsWith('+') && typed.length > 4 && !typed.startsWith(`+${dialCode}`);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
+    onDirtyChange(true);
     if (fieldErrors[name]) {
       setFieldErrors((prev) => ({ ...prev, [name]: '' }));
     }
@@ -139,14 +124,15 @@ export default function ClientModal({
         identificacion: formData.identificacion.trim() || undefined,
       };
 
+      let created = null;
       if (isEditing) {
         await updateClient({ token, id: initialData.id, payload });
       } else {
-        await createClient({ token, payload });
+        created = await createClient({ token, payload });
       }
 
-      onSaved();
-      onClose();
+      onDirtyChange(false);
+      onSaved(created);
     } catch (err) {
       setServerError(err.message);
       if (err.field) {
@@ -158,24 +144,8 @@ export default function ClientModal({
   };
 
   return (
-    <div className="client-modal-backdrop" onClick={onClose}>
-      <div
-        className="client-modal-card"
-        onClick={(e) => e.stopPropagation()}
-        role="dialog"
-        aria-modal="true"
-      >
-        <div className="client-modal-header">
-          <h3>{isEditing ? 'Editar cliente' : 'Nuevo cliente'}</h3>
-          <button
-            type="button"
-            className="client-modal-close"
-            onClick={onClose}
-            aria-label="Cerrar"
-          >
-            ✕
-          </button>
-        </div>
+    <div className="client-detail">
+      <h2>{isEditing ? `${initialData.nombres} ${initialData.apellidos}` : 'Nuevo cliente'}</h2>
 
         {serverError && <div className="client-modal-alert">{serverError}</div>}
 
@@ -189,7 +159,7 @@ export default function ClientModal({
                 type="text"
                 value={formData.nombres}
                 onChange={handleChange}
-                disabled={isSubmitting}
+                disabled={locked}
                 className={fieldErrors.nombres ? 'input-error' : ''}
               />
               {fieldErrors.nombres && (
@@ -205,7 +175,7 @@ export default function ClientModal({
                 type="text"
                 value={formData.apellidos}
                 onChange={handleChange}
-                disabled={isSubmitting}
+                disabled={locked}
                 className={fieldErrors.apellidos ? 'input-error' : ''}
               />
               {fieldErrors.apellidos && (
@@ -223,7 +193,7 @@ export default function ClientModal({
               placeholder="Número de documento o pasaporte"
               value={formData.identificacion}
               onChange={handleChange}
-              disabled={isSubmitting}
+              disabled={locked}
               className={fieldErrors.identificacion ? 'input-error' : ''}
             />
             {fieldErrors.identificacion && (
@@ -241,7 +211,7 @@ export default function ClientModal({
                   type="button"
                   className="country-selector-trigger"
                   onClick={() => setIsCountryOpen((prev) => !prev)}
-                  disabled={isSubmitting}
+                  disabled={locked}
                 >
                   <span className="country-selector-text">
                     {selectedCountry?.label}
@@ -275,6 +245,7 @@ export default function ClientModal({
                                   ...prev,
                                   countryCode: country.code,
                                 }));
+                                onDirtyChange(true);
                                 setIsCountryOpen(false);
                                 setCountrySearch('');
                               }}
@@ -299,7 +270,7 @@ export default function ClientModal({
                 placeholder=""
                 value={formData.telefono}
                 onChange={handleChange}
-                disabled={isSubmitting}
+                disabled={locked}
                 className={fieldErrors.telefono ? 'input-error' : ''}
               />
               {fieldErrors.telefono && (
@@ -307,6 +278,12 @@ export default function ClientModal({
               )}
             </div>
           </div>
+
+          {phoneMismatch && (
+            <p className="phone-warning" role="status">
+              ⚠ El número no empieza con +{dialCode}, el prefijo del país elegido. Revísalo antes de guardar.
+            </p>
+          )}
 
           <div className="client-form-group">
             <label htmlFor="email">Correo electrónico</label>
@@ -317,7 +294,7 @@ export default function ClientModal({
               placeholder="correo@dominio.com"
               value={formData.email}
               onChange={handleChange}
-              disabled={isSubmitting}
+              disabled={locked}
               className={fieldErrors.email ? 'input-error' : ''}
             />
             {fieldErrors.email && (
@@ -325,29 +302,17 @@ export default function ClientModal({
             )}
           </div>
 
-          <div className="client-modal-actions">
-            <button
-              type="button"
-              className="btn-secondary"
-              onClick={onClose}
-              disabled={isSubmitting}
-            >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              className="btn-primary"
-              disabled={isSubmitting}
-            >
-              {isSubmitting
-                ? 'Guardando...'
-                : isEditing
-                  ? 'Guardar cambios'
-                  : 'Crear cliente'}
-            </button>
-          </div>
+          {!readOnly && (
+            <div className="client-modal-actions">
+              <button type="button" className="vv-btn vv-btn--quiet" onClick={onDiscard} disabled={isSubmitting}>
+                {isEditing ? 'Descartar cambios' : 'Descartar'}
+              </button>
+              <button type="submit" className="vv-btn vv-btn--primary" disabled={isSubmitting}>
+                {isSubmitting ? 'Guardando...' : isEditing ? 'Guardar cambios' : 'Crear cliente'}
+              </button>
+            </div>
+          )}
         </form>
-      </div>
     </div>
   );
 }

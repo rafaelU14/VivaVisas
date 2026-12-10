@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../../../context/AuthContext';
 import { deleteClient, getClients } from '../../services/clientService';
-import ClientModal from './ClientModal';
+import ClientForm from './ClientForm';
 import './ClientsView.css';
+import './ClientsLayout.css';
 
 export default function ClientsView() {
   const { token, user } = useAuth();
@@ -11,8 +12,10 @@ export default function ClientsView() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
   const [refreshKey, setRefreshKey] = useState(0);
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [selectedClient, setSelectedClient] = useState(null);
+  const [selected, setSelected] = useState(null); // cliente, 'new' o null
+  const [formVersion, setFormVersion] = useState(0);
+  const [notice, setNotice] = useState('');
+  const isDirty = useRef(false);
   const [clientToDeactivate, setClientToDeactivate] = useState(null);
   const [isDeactivating, setIsDeactivating] = useState(false);
 
@@ -46,15 +49,23 @@ export default function ClientsView() {
     return () => controller.abort();
   }, [token, search, refreshKey]);
 
-  const handleOpenCreate = () => {
-    setSelectedClient(null);
-    setIsModalOpen(true);
+  const select = (next) => {
+    if (isDirty.current && !window.confirm('Tienes cambios sin guardar. ¿Descartarlos?')) return;
+    isDirty.current = false;
+    setNotice('');
+    setSelected(next);
+    setFormVersion((n) => n + 1);
   };
 
-  const handleOpenEdit = (client) => {
-    setSelectedClient(client);
-    setIsModalOpen(true);
+  const handleSaved = (created) => {
+    setNotice(created ? 'Cliente creado.' : 'Cambios guardados.');
+    if (created) setSelected(created);
+    setRefreshKey((n) => n + 1);
   };
+
+  // Usa la versión más reciente de la lista para el cliente elegido
+  const current =
+    selected && selected !== 'new' ? clients.find((c) => c.id === selected.id) || selected : null;
 
   const handleConfirmDeactivate = async () => {
     if (!clientToDeactivate) return;
@@ -64,6 +75,8 @@ export default function ClientsView() {
     try {
       await deleteClient({ token, id: clientToDeactivate.id });
       setClientToDeactivate(null);
+      isDirty.current = false;
+      setSelected(null);
       setRefreshKey((prev) => prev + 1);
     } catch (err) {
       setError(err.message);
@@ -73,88 +86,74 @@ export default function ClientsView() {
   };
 
   return (
-    <section className="panel-card">
-      <div className="panel-header">
-        <h2 className="panel-title">Gestión de Clientes</h2>
-        <div className="panel-actions">
-          <input
-            type="search"
-            className="panel-input"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Buscar por nombre, correo o identificación..."
-          />
-          {isAdmin && (
-            <button
-              type="button"
-              className="btn-add-client"
-              onClick={handleOpenCreate}
-            >
-              + Nuevo cliente
-            </button>
-          )}
-        </div>
-      </div>
+    <div className="clients-layout">
+      <section className="vv-card clients-list">
+        <h1>Clientes</h1>
+        <input
+          type="search"
+          className="panel-input"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Nombre, correo o identificación"
+          aria-label="Buscar cliente"
+        />
+        {isAdmin && (
+          <button type="button" className="vv-btn vv-btn--outline" onClick={() => select('new')}>
+            + Nuevo cliente
+          </button>
+        )}
+        {error && <div className="panel-error">{error}</div>}
+        {isLoading && clients.length === 0 ? (
+          <p className="panel-empty">Cargando clientes...</p>
+        ) : clients.length === 0 ? (
+          <p className="panel-empty">No se encontraron clientes registrados.</p>
+        ) : (
+          <ul>
+            {clients.map((client) => (
+              <li key={client.id}>
+                <button
+                  type="button"
+                  className={`client-item ${current?.id === client.id ? 'selected' : ''}`}
+                  onClick={() => select(client)}
+                >
+                  {client.nombres} {client.apellidos}
+                  <small>{client.identificacion || client.email}</small>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
-      {error && <div className="panel-error">{error}</div>}
-
-      {isLoading ? (
-        <p className="panel-empty">Cargando clientes...</p>
-      ) : clients.length === 0 ? (
-        <p className="panel-empty">No se encontraron clientes registrados.</p>
-      ) : (
-        <div className="table-wrapper">
-          <table className="clients-table">
-            <thead>
-              <tr>
-                <th>Nombre completo</th>
-                <th>Identificación</th>
-                <th>Teléfono</th>
-                <th>Correo electrónico</th>
-                {isAdmin && <th>Acciones</th>}
-              </tr>
-            </thead>
-            <tbody>
-              {clients.map((client) => (
-                <tr key={client.id}>
-                  <td className="client-name">
-                    {client.nombres} {client.apellidos}
-                  </td>
-                  <td>{client.identificacion || '—'}</td>
-                  <td>{client.telefono}</td>
-                  <td>{client.email}</td>
-                  {isAdmin && (
-                    <td className="client-row-actions">
-                      <button
-                        type="button"
-                        className="btn-table-edit"
-                        onClick={() => handleOpenEdit(client)}
-                      >
-                        Editar
-                      </button>
-                      <button
-                        type="button"
-                        className="btn-table-delete"
-                        onClick={() => setClientToDeactivate(client)}
-                      >
-                        Desactivar
-                      </button>
-                    </td>
-                  )}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-
-      <ClientModal
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        onSaved={() => setRefreshKey((prev) => prev + 1)}
-        initialData={selectedClient}
-        token={token}
-      />
+      <section className="vv-card clients-panel">
+        {notice && <p className="clients-notice" role="status">{notice}</p>}
+        {selected ? (
+          <>
+            <ClientForm
+              key={`${current?.id ?? 'new'}-${current?.updated_at ?? ''}-${formVersion}`}
+              initialData={current}
+              token={token}
+              readOnly={!isAdmin}
+              onSaved={handleSaved}
+              onDiscard={() => {
+                isDirty.current = false;
+                if (selected === 'new') setSelected(null);
+                setFormVersion((n) => n + 1);
+              }}
+              onDirtyChange={(value) => {
+                isDirty.current = value;
+              }}
+            />
+            {isAdmin && current && (
+              <button type="button" className="vv-btn vv-btn--danger" onClick={() => setClientToDeactivate(current)}>
+                Desactivar cliente
+              </button>
+            )}
+          </>
+        ) : (
+          <p className="panel-empty">Elige un cliente de la lista.</p>
+        )}
+      </section>
 
       {clientToDeactivate && (
         <div
@@ -189,15 +188,15 @@ export default function ClientsView() {
             <div className="client-modal-actions">
               <button
                 type="button"
-                className="btn-secondary"
+                className="vv-btn vv-btn--quiet"
                 onClick={() => setClientToDeactivate(null)}
                 disabled={isDeactivating}
               >
-                Cancelar
+                Volver
               </button>
               <button
                 type="button"
-                className="btn-add-client"
+                className="vv-btn vv-btn--danger-solid"
                 onClick={handleConfirmDeactivate}
                 disabled={isDeactivating}
               >
@@ -207,6 +206,6 @@ export default function ClientsView() {
           </div>
         </div>
       )}
-    </section>
+    </div>
   );
 }

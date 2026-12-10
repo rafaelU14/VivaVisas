@@ -12,6 +12,7 @@ export default function AppointmentModal({
   onClose,
   appointment,
   newDate,
+  duration = 60,
   onStatusChange,
   onCreateAppointment,
   onReschedule,
@@ -70,7 +71,7 @@ export default function AppointmentModal({
   useEffect(() => {
     if (appointment) {
       const d = new Date(appointment.start);
-      const datePart = d.toISOString().split('T')[0];
+      const datePart = d.toLocaleDateString('en-CA');
       const timePart = d.toTimeString().substring(0, 5);
       setRescheduleData({ date: datePart, time: timePart });
       setIsRescheduling(false);
@@ -111,9 +112,7 @@ export default function AppointmentModal({
       return;
     }
     const startDateTime = `${formData.date}T${formData.time}:00`;
-    const [hours, minutes] = formData.time.split(':').map(Number);
-    const endHour = String(hours + 1).padStart(2, '0');
-    const endDateTime = `${formData.date}T${endHour}:${String(minutes).padStart(2, '0')}:00`;
+    const endDateTime = new Date(new Date(startDateTime).getTime() + duration * 60000).toISOString();
     onCreateAppointment({
       id: String(Date.now()),
       clientName: formData.clientName.trim(),
@@ -199,6 +198,17 @@ export default function AppointmentModal({
                 ))}
               </select>
             </div>
+            <div>
+              <label style={labelStyle} htmlFor="apt-date">Fecha *</label>
+              <input
+                id="apt-date"
+                type="date"
+                value={formData.date}
+                onChange={(e) => setFormData({ ...formData, date: e.target.value })}
+                required
+                style={inputStyle}
+              />
+            </div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
               <div>
                 <label style={labelStyle}>Nº de Solicitantes</label>
@@ -269,13 +279,13 @@ export default function AppointmentModal({
               <button
                 type="button"
                 onClick={handleModalClose}
-                style={{ ...btnStyle, backgroundColor: '#f1f5f9', color: '#475569' }}
+                className="vv-btn vv-btn--quiet"
               >
-                Cancelar
+                Descartar
               </button>
               <button
                 type="submit"
-                style={{ ...btnStyle, backgroundColor: '#d91e36', color: '#ffffff' }}
+                className="vv-btn vv-btn--primary"
               >
                 Agendar Cita
               </button>
@@ -311,13 +321,13 @@ export default function AppointmentModal({
               <button
                 type="button"
                 onClick={() => setIsRescheduling(false)}
-                style={{ ...btnStyle, backgroundColor: '#f1f5f9', color: '#475569' }}
+                className="vv-btn vv-btn--quiet"
               >
                 Volver
               </button>
               <button
                 type="submit"
-                style={{ ...btnStyle, backgroundColor: '#2563eb', color: '#ffffff' }}
+                className="vv-btn vv-btn--primary"
               >
                 Confirmar Reprogramación
               </button>
@@ -410,16 +420,16 @@ export default function AppointmentModal({
                 {appointment.status !== 'CANCELADA' && (
                   <button
                     onClick={handleCancelWithConfirmation}
-                    style={{ ...btnStyle, backgroundColor: '#dc2626', color: '#ffffff' }}
+                    className="vv-btn vv-btn--danger"
                   >
-                    Cancelar Cita
+                    Cancelar cita
                   </button>
                 )}
                 {appointment.status === 'PROGRAMADA' && (
                   <>
                     <button
                       onClick={() => setIsRescheduling(true)}
-                      style={{ ...btnStyle, backgroundColor: '#2563eb', color: '#ffffff' }}
+                      className="vv-btn vv-btn--outline"
                     >
                       Reprogramar
                     </button>
@@ -428,15 +438,15 @@ export default function AppointmentModal({
                         onStatusChange(appointment.id, 'COMPLETADA');
                         handleModalClose();
                       }}
-                      style={{ ...btnStyle, backgroundColor: '#16a34a', color: '#ffffff' }}
+                      className="vv-btn vv-btn--success"
                     >
-                      Completar
+                      Marcar completada
                     </button>
                   </>
                 )}
                 <button
                   onClick={handleModalClose}
-                  style={{ ...btnStyle, backgroundColor: '#f1f5f9', color: '#475569' }}
+                  className="vv-btn vv-btn--quiet"
                 >
                   Cerrar
                 </button>
@@ -522,12 +532,4 @@ const actionsStyle = {
   borderTop: '1px solid #e2e8f0',
   paddingTop: '16px',
   flexWrap: 'wrap',
-};
-const btnStyle = {
-  padding: '8px 14px',
-  borderRadius: '6px',
-  border: 'none',
-  fontSize: '0.85rem',
-  fontWeight: '600',
-  cursor: 'pointer',
 };

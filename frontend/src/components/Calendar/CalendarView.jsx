@@ -1,4 +1,6 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { isPendingClose, useAppointments } from '../../appointments/useAppointments';
 import FullCalendar from '@fullcalendar/react';
 import dayGridPlugin from '@fullcalendar/react/daygrid';
 import timeGridPlugin from '@fullcalendar/react/timegrid';
@@ -12,82 +14,57 @@ import '@fullcalendar/react/themes/classic/palette.css';
 import AppointmentModal from './AppointmentModal';
 import './CalendarView.css';
 
-const STATUS_COLORS = {
-  PROGRAMADA: '#2563eb', // Azul
-  COMPLETADA: '#16a34a', // Verde
-  CANCELADA: '#dc2626',  // Rojo
+const STATUS_STYLES = {
+  PROGRAMADA: { color: '#e2ebfc', label: 'Programada' },
+  PENDIENTE: { color: '#fff0cf', label: 'Por cerrar' },
+  COMPLETADA: { color: '#e3f4ea', label: 'Completada' },
+  CANCELADA: { color: '#fbe3e1', label: 'Cancelada' },
 };
 
-const INITIAL_APPOINTMENTS = [
-  {
-    id: '1',
-    clientName: 'Carlos Mendoza',
-    service: 'Visa B1/B2 Turismo',
-    applicants: 1,
-    modality: 'Presencial',
-    estimatedFee: '$185 USD',
-    location: 'Oficina Central — Viva Visas Reforma',
-    start: new Date(new Date().setHours(10, 0, 0, 0)).toISOString(),
-    end: new Date(new Date().setHours(11, 0, 0, 0)).toISOString(),
-    status: 'PROGRAMADA',
-    notes: 'Revisión preliminar de formulario DS-160.',
-  },
-  {
-    id: '2',
-    clientName: 'María Fernanda Gómez',
-    service: 'Renovación Visa F-1 Estudiante',
-    applicants: 2,
-    modality: 'En línea',
-    estimatedFee: '$320 USD',
-    location: 'https://meet.google.com/viv-visas-asesoria',
-    start: new Date(new Date().setDate(new Date().getDate() + 1)).toISOString().replace(/T.*$/, 'T12:00:00'),
-    end: new Date(new Date().setDate(new Date().getDate() + 1)).toISOString().replace(/T.*$/, 'T13:00:00'),
-    status: 'PROGRAMADA',
-    notes: 'Trae I-20 actualizado.',
-  },
-  {
-    id: '3',
-    clientName: 'Alejandro Ruiz',
-    service: 'Asesoría Residencia Permanente',
-    applicants: 1,
-    modality: 'Presencial',
-    estimatedFee: '$250 USD',
-    location: 'Oficina Central — Viva Visas Reforma',
-    start: new Date(new Date().setDate(new Date().getDate() - 1)).toISOString().replace(/T.*$/, 'T15:00:00'),
-    end: new Date(new Date().setDate(new Date().getDate() - 1)).toISOString().replace(/T.*$/, 'T16:00:00'),
-    status: 'COMPLETADA',
-    notes: 'Documentación entregada completa.',
-  },
-  {
-    id: '4',
-    clientName: 'Sofía Valenzuela',
-    service: 'Trámite Visa de Trabajo H-1B',
-    applicants: 1,
-    modality: 'En línea',
-    estimatedFee: '$460 USD',
-    location: 'https://meet.google.com/viv-visas-asesoria',
-    start: new Date(new Date().setDate(new Date().getDate() + 2)).toISOString().replace(/T.*$/, 'T09:00:00'),
-    end: new Date(new Date().setDate(new Date().getDate() + 2)).toISOString().replace(/T.*$/, 'T10:00:00'),
-    status: 'CANCELADA',
-    notes: 'Cancelada por el cliente por motivos de viaje.',
-  },
-];
+function renderEvent({ event }) {
+  const apt = event.extendedProps;
+  return (
+    <div className="apt-event" title={`${apt.clientName} · ${apt.service}`}>
+      <small>
+        {new Date(apt.start).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit', hour12: false })}
+        {' · '}
+        {STATUS_STYLES[apt.viewStatus].label}
+      </small>
+      <strong>{apt.clientName}</strong>
+    </div>
+  );
+}
 
 export default function CalendarView() {
-  const [appointments, setAppointments] = useState(INITIAL_APPOINTMENTS);
+  const { appointments, addAppointment, setStatus, reschedule } = useAppointments();
+  const location = useLocation();
+  const navigate = useNavigate();
   const [selectedAppointment, setSelectedAppointment] = useState(null);
   const [selectedDate, setSelectedDate] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
-  const events = appointments.map((apt) => ({
-    id: apt.id,
-    title: `${apt.clientName} - ${apt.service}`,
-    start: apt.start,
-    end: apt.end,
-    backgroundColor: STATUS_COLORS[apt.status] || STATUS_COLORS.PROGRAMADA,
-    borderColor: STATUS_COLORS[apt.status] || STATUS_COLORS.PROGRAMADA,
-    extendedProps: apt,
-  }));
+  // El botón "Nueva cita" del encabezado llega aquí con este estado
+  const wantsNew = Boolean(location.state?.newAppointment);
+  const today = new Date().toLocaleDateString('en-CA');
+
+  const closeModal = () => {
+    setIsModalOpen(false);
+    if (wantsNew) navigate('/calendario', { replace: true, state: null });
+  };
+
+  const events = appointments.map((apt) => {
+    const viewStatus = isPendingClose(apt) ? 'PENDIENTE' : apt.status;
+    return {
+      id: apt.id,
+      title: `${apt.clientName} - ${apt.service}`,
+      start: apt.start,
+      end: apt.end,
+      color: STATUS_STYLES[viewStatus].color,
+      contrastColor: '#182338',
+      className: `apt apt-${viewStatus.toLowerCase()}`,
+      extendedProps: { ...apt, viewStatus },
+    };
+  });
 
   // Clic en una cita existente -> Abre modal en modo "Detalle"
   const handleEventClick = (info) => {
@@ -103,49 +80,30 @@ export default function CalendarView() {
     setIsModalOpen(true);
   };
 
-  const handleCreateAppointment = (newApt) => {
-    setAppointments((prev) => [...prev, newApt]);
-  };
-
   const handleStatusChange = (id, newStatus) => {
-    setAppointments((prev) =>
-      prev.map((apt) => (apt.id === id ? { ...apt, status: newStatus } : apt))
-    );
-    setSelectedAppointment((prev) => (prev ? { ...prev, status: newStatus } : null));
-    setIsModalOpen(false);
-  };
-
-  const handleReschedule = (id, newStart, newEnd) => {
-    setAppointments((prev) =>
-      prev.map((apt) =>
-        apt.id === id ? { ...apt, start: newStart, end: newEnd } : apt
-      )
-    );
+    setStatus(id, newStatus);
+    closeModal();
   };
 
   return (
     <div className="calendar-container">
-
-      <div className="calendar-legend">
-        <span className="legend-item">
-          <span className="legend-dot dot-programada"></span> Programada
-        </span>
-        <span className="legend-item">
-          <span className="legend-dot dot-completada"></span> Completada
-        </span>
-        <span className="legend-item">
-          <span className="legend-dot dot-cancelada"></span> Cancelada
-        </span>
+      <div className="calendar-heading">
+        <h1>Calendario</h1>
+        <div className="calendar-legend">
+          {Object.entries(STATUS_STYLES).map(([key, { label }]) => (
+            <span key={key} className={`vv-chip legend-${key.toLowerCase()}`}>{label}</span>
+          ))}
+        </div>
       </div>
 
       <div className="calendar-card">
         <FullCalendar
           plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin, classicThemePlugin]}
-          initialView="dayGridMonth"
+          initialView="timeGridWeek"
           headerToolbar={{
             left: 'prev,next today',
             center: 'title',
-            right: 'dayGridMonth,timeGridWeek',
+            right: 'timeGridWeek,dayGridMonth',
           }}
           buttonText={{
             today: 'Hoy',
@@ -155,6 +113,12 @@ export default function CalendarView() {
           locales={[esLocale]}
           locale="es"
           events={events}
+          eventContent={renderEvent}
+          eventDisplay="block"
+          nowIndicator={true}
+          slotMinTime="08:00:00"
+          slotMaxTime="20:00:00"
+          allDaySlot={false}
           eventClick={handleEventClick}
           dateClick={handleDateClick}
           editable={false}
@@ -165,13 +129,14 @@ export default function CalendarView() {
       </div>
 
       <AppointmentModal
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        appointment={selectedAppointment}
-        newDate={selectedDate}
+        isOpen={isModalOpen || wantsNew}
+        onClose={closeModal}
+        appointment={wantsNew ? null : selectedAppointment}
+        newDate={wantsNew ? location.state.date || today : selectedDate}
+        duration={wantsNew ? location.state.duration : undefined}
         onStatusChange={handleStatusChange}
-        onCreateAppointment={handleCreateAppointment}
-        onReschedule={handleReschedule}
+        onCreateAppointment={addAppointment}
+        onReschedule={reschedule}
       />
     </div>
   );

@@ -10,6 +10,7 @@ import { SyncLog } from './entities/SyncLog.js';
 import { AuditLog } from './entities/AuditLog.js';
 import { PendingTask } from './entities/PendingTask.js';
 import { InitialSchema1732640000000 } from './migrations/1732640000000-InitialSchema.js';
+import { AppointmentLifecycle1765980000000 } from './migrations/1765980000000-AppointmentLifecycle.js';
 
 dotenv.config();
 
@@ -29,5 +30,5 @@ export const AppDataSource = new DataSource({
     AuditLog,
     PendingTask,
   ],
-  migrations: [InitialSchema1732640000000],
+  migrations: [InitialSchema1732640000000, AppointmentLifecycle1765980000000],
 });

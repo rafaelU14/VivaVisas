@@ -39,3 +39,6 @@ GEMINI.md
 #Spec Kit
 .agents/
 .specify/
+
+#Design Files
+.design/

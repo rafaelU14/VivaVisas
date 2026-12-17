@@ -52,3 +52,70 @@ export async function getAvailability(req, res) {
     });
   }
 }
+
+export async function createAppointment(req, res, next) {
+  try {
+    const data = req.body;
+
+    if (!(await appointmentRepository.clientExists(data.clientId))) {
+      return res.status(404).json({
+        error: 'El cliente indicado no existe o está inactivo.',
+        field: 'clientId',
+      });
+    }
+
+    if (!(await appointmentRepository.advisorExists(data.advisorId))) {
+      return res.status(404).json({
+        error: 'El asesor indicado no existe o está inactivo.',
+        field: 'advisorId',
+      });
+    }
+
+    const appointment = await appointmentRepository.createAppointment(data);
+    return res.status(201).json(appointment);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function getAppointments(req, res, next) {
+  try {
+    const { advisorId, clientId, status, from, to, limit, page } = req.query;
+
+    const parsedLimit = Math.min(Math.max(parseInt(limit, 10) || 50, 1), 100);
+    const parsedPage = Math.max(parseInt(page, 10) || 1, 1);
+
+    const appointments = await appointmentRepository.findAppointments({
+      advisorId: advisorId ? Number(advisorId) : undefined,
+      clientId: clientId ? Number(clientId) : undefined,
+      status: status || undefined,
+      from: from || undefined,
+      to: to || undefined,
+      limit: parsedLimit,
+      offset: (parsedPage - 1) * parsedLimit,
+    });
+
+    return res.status(200).json({
+      page: parsedPage,
+      limit: parsedLimit,
+      data: appointments,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function getAppointmentById(req, res, next) {
+  try {
+    const id = Number(req.params.id);
+    const appointment = await appointmentRepository.findAppointmentById(id);
+
+    if (!appointment) {
+      return res.status(404).json({ error: 'La cita indicada no existe.' });
+    }
+
+    return res.status(200).json(appointment);
+  } catch (error) {
+    next(error);
+  }
+}

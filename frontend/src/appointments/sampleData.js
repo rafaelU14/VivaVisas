@@ -40,7 +40,7 @@ export const INITIAL_APPOINTMENTS = [
     applicants: 1,
     modality: 'Presencial',
     estimatedFee: '$250 USD',
-    location: 'Oficina Central — Viva Visas Reforma',
+    location: 'Oficina Viva Viajes',
     start: at(-1, 15),
     end: at(-1, 16),
     status: 'COMPLETADA',

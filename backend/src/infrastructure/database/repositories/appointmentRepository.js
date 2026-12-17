@@ -20,6 +20,16 @@ export const APPOINTMENT_COLUMNS = `
   updated_at AS "updatedAt"
 `;
 
+// Lecturas para el calendario: agrega el nombre del cliente.
+const APPOINTMENT_WITH_CLIENT_COLUMNS = `
+  ${APPOINTMENT_COLUMNS},
+  (
+    SELECT cl.nombres || ' ' || cl.apellidos
+    FROM clientes cl
+    WHERE cl.id = citas.cliente_id
+  ) AS "clientName"
+`;
+
 export async function getAppointmentsByDate(dateString, advisorId = null) {
   try {
     if (!AppDataSource.isInitialized) {
@@ -51,7 +61,7 @@ export async function clientExists(clientId) {
 
 export async function advisorExists(advisorId) {
   const rows = await AppDataSource.query(
-    `SELECT id FROM usuarios WHERE id = $1 AND role = 'ADVISOR' AND status = true`,
+    `SELECT id FROM usuarios WHERE id = $1 AND role IN ('ADVISOR', 'ADMIN') AND status = true`,
     [advisorId]
   );
   return rows.length > 0;
@@ -119,7 +129,7 @@ export async function findAppointments({ advisorId, clientId, status, from, to, 
 
   return AppDataSource.query(
     `
-    SELECT ${APPOINTMENT_COLUMNS}
+    SELECT ${APPOINTMENT_WITH_CLIENT_COLUMNS}
     FROM citas
     ${where}
     ORDER BY fecha_inicio ASC
@@ -131,7 +141,7 @@ export async function findAppointments({ advisorId, clientId, status, from, to, 
 
 export async function findAppointmentById(id) {
   const rows = await AppDataSource.query(
-    `SELECT ${APPOINTMENT_COLUMNS} FROM citas WHERE id = $1`,
+    `SELECT ${APPOINTMENT_WITH_CLIENT_COLUMNS} FROM citas WHERE id = $1`,
     [id]
   );
   return rows[0] || null;

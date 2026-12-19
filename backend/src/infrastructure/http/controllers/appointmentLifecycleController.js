@@ -1,4 +1,8 @@
 import * as lifecycleService from '../../external/services/appointmentLifecycleService.js';
+import {
+  cancelAppointmentUseCase,
+  rescheduleAppointmentUseCase,
+} from '../../../config/dependencies.js';
 import { HttpError } from '../utils/httpError.js';
 
 function parseId(raw) {
@@ -23,13 +27,13 @@ export async function rescheduleAppointment(req, res, next) {
   }
 
   try {
-    const updated = await lifecycleService.rescheduleAppointment({
+    const updated = await rescheduleAppointmentUseCase({
       id,
-      user: req.user,
+      actor: req.user,
       startTime: req.body.startTime,
       endTime: req.body.endTime,
       motivo: req.body.motivo,
-      ipAddress: req.ip,
+      ip: req.ip,
     });
     return res.status(200).json(updated);
   } catch (error) {
@@ -44,11 +48,11 @@ export async function cancelAppointment(req, res, next) {
   }
 
   try {
-    const updated = await lifecycleService.cancelAppointment({
+    const updated = await cancelAppointmentUseCase({
       id,
-      user: req.user,
+      actor: req.user,
       motivo: req.body.motivo,
-      ipAddress: req.ip,
+      ip: req.ip,
     });
     return res.status(200).json(updated);
   } catch (error) {

@@ -7,7 +7,6 @@ import { makeGetAvailability } from '../application/useCases/appointments/getAva
 
 const unifiedAppointmentRepository = {
   ...appointmentRepository,
-  findAppointmentById: appointmentLifecycleRepository.findAppointmentById,
   updateSchedule: appointmentLifecycleRepository.updateAppointmentSchedule,
   updateStatus: appointmentLifecycleRepository.updateAppointmentStatus,
   logAudit: appointmentLifecycleRepository.insertAuditLog,

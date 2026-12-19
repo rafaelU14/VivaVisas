@@ -1,0 +1,39 @@
+import { ConflictError, NotFoundError } from '../../../domain/errors/DomainError.js';
+import { validateAppointmentConflict } from '../../../domain/rules/availabilityRules.js';
+import { assertAppointmentRepositoryPort } from '../../ports/appointmentRepositoryPort.js';
+
+export function makeCreateAppointment({ appointmentRepository }) {
+  assertAppointmentRepositoryPort(appointmentRepository);
+
+  return async function createAppointment(data) {
+    if (!(await appointmentRepository.clientExists(data.clientId))) {
+      throw new NotFoundError('El cliente indicado no existe o está inactivo.', 'clientId');
+    }
+
+    if (!(await appointmentRepository.advisorExists(data.advisorId))) {
+      throw new NotFoundError('El asesor indicado no existe o está inactivo.', 'advisorId');
+    }
+
+    const dateString = new Date(data.startTime).toISOString().split('T')[0];
+    const existingAppointments = await appointmentRepository.getAppointmentsByDate(
+      dateString,
+      data.advisorId
+    );
+
+    const conflict = validateAppointmentConflict({
+      start: data.startTime,
+      end: data.endTime,
+      existingAppointments,
+      advisorId: data.advisorId,
+    });
+
+    if (conflict.hasConflict) {
+      throw new ConflictError(
+        'El horario seleccionado se superpone con otra cita activa del asesor.',
+        'startTime'
+      );
+    }
+
+    return appointmentRepository.createAppointment(data);
+  };
+}

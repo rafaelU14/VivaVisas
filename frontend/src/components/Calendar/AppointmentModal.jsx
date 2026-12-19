@@ -168,22 +168,25 @@ export default function AppointmentModal({
     handleModalClose();
   };
 
-  const handleRescheduleSubmit = (e) => {
+  const handleRescheduleSubmit = async (e) => {
     e.preventDefault();
-    const newStart = `${rescheduleData.date}T${rescheduleData.time}:00`;
-    const [hours, minutes] = rescheduleData.time.split(':').map(Number);
-    const endHour = String(hours + 1).padStart(2, '0');
-    const newEnd = `${rescheduleData.date}T${endHour}:${String(minutes).padStart(2, '0')}:00`;
-    onReschedule(appointment.id, newStart, newEnd);
+    const startDate = new Date(`${rescheduleData.date}T${rescheduleData.time}:00`);
+    const endDate = new Date(startDate.getTime() + 60 * 60000);
+    await onReschedule(
+      appointment.id,
+      startDate.toISOString(),
+      endDate.toISOString(),
+      'Reprogramada desde el calendario'
+    );
     handleModalClose();
   };
 
-  const handleCancelWithConfirmation = () => {
+  const handleCancelWithConfirmation = async () => {
     const confirmed = window.confirm(
       `¿Estás seguro de que deseas cancelar la cita de ${appointment.clientName}?`
     );
     if (confirmed) {
-      onStatusChange(appointment.id, 'CANCELADA');
+      await onStatusChange(appointment.id, 'CANCELADA', 'Cancelada desde el calendario');
       handleModalClose();
     }
   };

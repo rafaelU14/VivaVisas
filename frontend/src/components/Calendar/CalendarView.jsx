@@ -16,9 +16,11 @@ import './CalendarView.css';
 
 const STATUS_STYLES = {
   PROGRAMADA: { color: '#e2ebfc', label: 'Programada' },
+  REPROGRAMADA: { color: '#e2ebfc', label: 'Reprogramada' },
   PENDIENTE: { color: '#fff0cf', label: 'Por cerrar' },
   COMPLETADA: { color: '#e3f4ea', label: 'Completada' },
   CANCELADA: { color: '#fbe3e1', label: 'Cancelada' },
+  NO_ASISTIO: { color: '#fbe3e1', label: 'No asistió' },
 };
 
 function renderEvent({ event }) {
@@ -80,8 +82,8 @@ export default function CalendarView() {
     setIsModalOpen(true);
   };
 
-  const handleStatusChange = (id, newStatus) => {
-    setStatus(id, newStatus);
+  const handleStatusChange = (id, newStatus, motivo) => {
+    setStatus(id, newStatus, motivo);
     closeModal();
   };
 
@@ -98,6 +100,7 @@ export default function CalendarView() {
 
       <div className="calendar-card">
         <FullCalendar
+          key={appointments.map((a) => `${a.id}-${a.start}-${a.status}`).join('|')}
           plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin, classicThemePlugin]}
           initialView="timeGridWeek"
           headerToolbar={{

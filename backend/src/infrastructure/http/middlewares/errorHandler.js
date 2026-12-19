@@ -1,12 +1,28 @@
-export function errorHandler(err, req, res, next) {
-  console.error('Unhandled application error:', err);
+import {
+  ConflictError,
+  ForbiddenError,
+  NotFoundError,
+  ValidationError,
+} from '../../../domain/errors/DomainError.js';
 
-  if (err.code === '23505') {
+export function errorHandler(err, req, res, next) {
+  if (err instanceof ValidationError) {
+    return res.status(400).json({ error: err.message, field: err.field });
+  }
+  if (err instanceof ForbiddenError) {
+    return res.status(403).json({ error: err.message });
+  }
+  if (err instanceof NotFoundError) {
+    return res.status(404).json({ error: err.message, field: err.field });
+  }
+  if (err instanceof ConflictError || err.code === '23505') {
     return res.status(409).json({
-      error: 'Violacion de unicidad: ya existe un registro con esos datos.',
+      error: err.message || 'Violacion de unicidad: ya existe un registro con esos datos.',
+      field: err.field ?? null,
     });
   }
 
+  console.error('Unhandled application error:', err);
   return res.status(500).json({
     error: 'Error interno del servidor. La operacion no pudo ser completada.',
   });

@@ -6,6 +6,9 @@ import {
 } from '../../../domain/errors/DomainError.js';
 
 export function errorHandler(err, req, res, next) {
+  if (err.type === 'entity.parse.failed') {
+    return res.status(400).json({ error: 'El cuerpo de la petición no es un JSON válido.' });
+  }
   if (err instanceof ValidationError) {
     return res.status(400).json({ error: err.message, field: err.field });
   }

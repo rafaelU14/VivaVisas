@@ -22,12 +22,13 @@ function getAuthenticatedCalendar() {
   return google.calendar({ version: 'v3', auth: oauth2Client });
 }
 
-export function getGoogleAuthUrl() {
+export function getGoogleAuthUrl(state) {
   const oauth2Client = createOAuthClient();
   return oauth2Client.generateAuthUrl({
     access_type: 'offline',
     prompt: 'consent',
     scope: SCOPES,
+    state,
   });
 }
 

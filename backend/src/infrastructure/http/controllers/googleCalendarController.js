@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import {
   getGoogleAuthUrl,
   exchangeCodeForTokens,
@@ -5,25 +6,38 @@ import {
   updateCalendarEvent,
   deleteCalendarEvent,
 } from '../../external/services/googleCalendarService.js';
+import { signToken, verifyToken } from '../middlewares/authMiddleware.js';
+
+const OAUTH_STATE_PURPOSE = 'google-oauth';
+const OAUTH_STATE_TTL_SECONDS = 600;
 
 export function initiateGoogleAuth(req, res) {
   if (!process.env.GOOGLE_CLIENT_ID || !process.env.GOOGLE_CLIENT_SECRET || !process.env.GOOGLE_REDIRECT_URI) {
     return res.status(500).json({ error: 'Credenciales OAuth de Google no configuradas.' });
   }
-  const url = getGoogleAuthUrl();
+  const state = signToken(
+    {
+      purpose: OAUTH_STATE_PURPOSE,
+      nonce: crypto.randomBytes(16).toString('hex'),
+      userId: req.user?.id ?? null,
+    },
+    OAUTH_STATE_TTL_SECONDS
+  );
+  const url = getGoogleAuthUrl(state);
   return res.status(200).json({ authUrl: url });
 }
 
 export async function handleGoogleCallback(req, res) {
   try {
-    const { code } = req.query;
+    const { code, state } = req.query;
     if (!code) {
       return res.status(400).json({ error: 'Código de autorización requerido.' });
     }
-    const tokens = await exchangeCodeForTokens(String(code));
-    if (tokens.refresh_token) {
-      console.log('GOOGLE_REFRESH_TOKEN:', tokens.refresh_token);
+    const decodedState = verifyToken(typeof state === 'string' ? state : '');
+    if (decodedState?.purpose !== OAUTH_STATE_PURPOSE) {
+      return res.status(400).json({ error: 'Estado de autorización inválido o expirado.' });
     }
+    const tokens = await exchangeCodeForTokens(String(code));
     return res.status(200).json({
       message: 'Autorización con Google Calendar completada.',
       hasRefreshToken: Boolean(tokens.refresh_token),
@@ -74,4 +88,4 @@ export async function deleteEventPoC(req, res) {
     console.error('Error in deleteEventPoC:', error.message);
     return res.status(500).json({ error: 'Error al eliminar el evento en Google Calendar.' });
   }
-}
+};

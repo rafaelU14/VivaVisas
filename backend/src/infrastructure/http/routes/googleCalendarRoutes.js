@@ -6,14 +6,16 @@ import {
   updateEventPoC,
   deleteEventPoC,
 } from '../controllers/googleCalendarController.js';
-import { verifyAuthToken } from '../middlewares/authMiddleware.js';
+import { verifyAuthToken, requireRoles } from '../middlewares/authMiddleware.js';
 
 const router = Router();
+const adminOnly = [verifyAuthToken, requireRoles('ADMIN')];
 
-router.get('/auth', verifyAuthToken, initiateGoogleAuth);
+router.get('/auth', ...adminOnly, initiateGoogleAuth);
+
 router.get('/callback', handleGoogleCallback);
-router.post('/events', verifyAuthToken, createEventPoC);
-router.patch('/events/:eventId', verifyAuthToken, updateEventPoC);
-router.delete('/events/:eventId', verifyAuthToken, deleteEventPoC);
+router.post('/events', ...adminOnly, createEventPoC);
+router.patch('/events/:eventId', ...adminOnly, updateEventPoC);
+router.delete('/events/:eventId', ...adminOnly, deleteEventPoC);
 
 export default router;

@@ -24,16 +24,44 @@ const unifiedAppointmentRepository = {
   logAudit: (entry) => appointmentLifecycleRepository.insertAuditLog(AppDataSource, entry),
 };
 
+function makeTransactionalRepository(qr) {
+  return {
+    ...unifiedAppointmentRepository,
+    findAppointmentForUpdate: (id) => appointmentLifecycleRepository.findAppointmentForUpdate(qr, id),
+    updateSchedule: ({ id, startTime, endTime, reason }) =>
+      appointmentLifecycleRepository.updateAppointmentSchedule(qr, {
+        id,
+        startTime,
+        endTime,
+        motivo: reason,
+      }),
+    updateStatus: ({ id, status, reason }) =>
+      appointmentLifecycleRepository.updateAppointmentStatus(qr, {
+        id,
+        estado: status,
+        motivo: reason,
+      }),
+    logAudit: (entry) => appointmentLifecycleRepository.insertAuditLog(qr, entry),
+  };
+}
+
+const unitOfWork = {
+  run: (work) =>
+    appointmentLifecycleRepository.withTransaction((qr) => work(makeTransactionalRepository(qr))),
+};
+
 export const createAppointmentUseCase = makeCreateAppointment({
   appointmentRepository: unifiedAppointmentRepository,
 });
 
 export const rescheduleAppointmentUseCase = makeRescheduleAppointment({
   appointmentRepository: unifiedAppointmentRepository,
+  unitOfWork,
 });
 
 export const cancelAppointmentUseCase = makeCancelAppointment({
   appointmentRepository: unifiedAppointmentRepository,
+  unitOfWork,
 });
 
 export const getAvailabilityUseCase = makeGetAvailability({

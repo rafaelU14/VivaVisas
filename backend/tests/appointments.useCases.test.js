@@ -33,6 +33,9 @@ function createFakeRepo(seed = []) {
     async findAppointmentById(id) {
       return appointments.find((a) => a.id === id) || null;
     },
+    async findAppointmentForUpdate(id) {
+      return appointments.find((a) => a.id === id) || null;
+    },
     async getAppointmentsByDate(dateString, advisorId) {
       return appointments.filter((a) => {
         const day = new Date(a.startTime).toISOString().split('T')[0];
@@ -57,6 +60,10 @@ function createFakeRepo(seed = []) {
       audits.push(entry);
     },
   };
+}
+
+function createFakeUnitOfWork(repo) {
+  return { run: (work) => work(repo) };
 }
 
 describe('Appointments Use Cases', () => {
@@ -117,7 +124,10 @@ describe('Appointments Use Cases', () => {
       },
     ]);
 
-    const reschedule = makeRescheduleAppointment({ appointmentRepository: repo });
+    const reschedule = makeRescheduleAppointment({ 
+      appointmentRepository: repo,
+      unitOfWork: createFakeUnitOfWork(repo), 
+    });
 
     await expect(
       reschedule({
@@ -151,7 +161,10 @@ describe('Appointments Use Cases', () => {
       },
     ]);
 
-    const cancel = makeCancelAppointment({ appointmentRepository: repo });
+    const cancel = makeCancelAppointment({ 
+      appointmentRepository: repo,
+      unitOfWork: createFakeUnitOfWork(repo)
+    });
     const result = await cancel({
       id: 10,
       motivo: 'Cliente reprograma luego',

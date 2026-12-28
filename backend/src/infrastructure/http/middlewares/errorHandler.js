@@ -18,6 +18,12 @@ export function errorHandler(err, req, res, next) {
   if (err instanceof NotFoundError) {
     return res.status(404).json({ error: err.message, field: err.field });
   }
+  if (err.code === '23P01') {
+    return res.status(409).json({
+      error: 'El horario seleccionado se superpone con otra cita activa del asesor.',
+      field: 'startTime',
+    });
+  }
   if (err instanceof ConflictError || err.code === '23505') {
     return res.status(409).json({
       error: err.message || 'Violacion de unicidad: ya existe un registro con esos datos.',

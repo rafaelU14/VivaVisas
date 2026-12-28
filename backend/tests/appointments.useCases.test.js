@@ -150,6 +150,22 @@ describe('Appointments Use Cases', () => {
     ).rejects.toThrow(ConflictError);
   });
 
+  it('getAvailability propagates database errors and returns no slots', async () => {
+    const repo = createFakeRepo();
+    repo.getAppointmentsByDate = async () => {
+      throw new Error('connection terminated unexpectedly');
+    };
+
+    const getAvailability = makeGetAvailability({
+      appointmentRepository: repo,
+      clock: () => new Date('2026-12-22T08:00:00'),
+    });
+
+    await expect(
+      getAvailability({ fecha: '2026-12-22', duracion: 60 })
+    ).rejects.toThrow('connection terminated unexpectedly');
+  });
+
   it('cancelAppointment cancels appointment and writes audit log', async () => {
     const repo = createFakeRepo([
       {

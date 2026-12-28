@@ -1,11 +1,17 @@
 import { ConflictError, NotFoundError } from '../../../domain/errors/DomainError.js';
-import { validateAppointmentConflict } from '../../../domain/rules/availabilityRules.js';
+import {
+  validateAppointmentConflict,
+  validateDuration,
+} from '../../../domain/rules/availabilityRules.js';
 import { assertAppointmentRepositoryPort } from '../../ports/appointmentRepositoryPort.js';
 
 export function makeCreateAppointment({ appointmentRepository }) {
   assertAppointmentRepositoryPort(appointmentRepository);
 
   return async function createAppointment(data) {
+    const duracionMinutos = (new Date(data.endTime) - new Date(data.startTime)) / 60000;
+    validateDuration(duracionMinutos);
+
     if (!(await appointmentRepository.clientExists(data.clientId))) {
       throw new NotFoundError('El cliente indicado no existe o está inactivo.', 'clientId');
     }

@@ -31,24 +31,16 @@ const APPOINTMENT_WITH_CLIENT_COLUMNS = `
 `;
 
 export async function getAppointmentsByDate(dateString, advisorId = null) {
-  try {
-    if (!AppDataSource.isInitialized) {
-      return [];
-    }
+  const query = `
+    SELECT id, asesor_id as "advisorId", cliente_id as "clientId",
+           fecha_inicio as "start", fecha_fin as "end", estado as "status"
+    FROM citas
+    WHERE DATE(fecha_inicio) = $1
+    ${advisorId ? 'AND asesor_id = $2' : ''}
+  `;
 
-    const query = `
-      SELECT id, asesor_id as "advisorId", cliente_id as "clientId",
-             fecha_inicio as "start", fecha_fin as "end", estado as "status"
-      FROM citas
-      WHERE DATE(fecha_inicio) = $1
-      ${advisorId ? 'AND asesor_id = $2' : ''}
-    `;
-
-    const params = advisorId ? [dateString, advisorId] : [dateString];
-    return await AppDataSource.query(query, params);
-  } catch {
-    return [];
-  }
+  const params = advisorId ? [dateString, advisorId] : [dateString];
+  return AppDataSource.query(query, params);
 }
 
 export async function clientExists(clientId) {

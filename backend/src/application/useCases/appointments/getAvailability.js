@@ -1,5 +1,8 @@
 import { ValidationError } from '../../../domain/errors/DomainError.js';
-import { generateDailyTimeSlots } from '../../../domain/rules/availabilityRules.js';
+import {
+  generateDailyTimeSlots,
+  validateDuration,
+} from '../../../domain/rules/availabilityRules.js';
 import { assertAppointmentRepositoryPort } from '../../ports/appointmentRepositoryPort.js';
 
 export function makeGetAvailability({ appointmentRepository, clock = () => new Date() }) {
@@ -20,10 +23,12 @@ export function makeGetAvailability({ appointmentRepository, clock = () => new D
       throw new ValidationError('La fecha proporcionada no es válida en el calendario.', 'fecha');
     }
 
+    const duracionValidada = validateDuration(duracion);
+
     const existingAppointments = await appointmentRepository.getAppointmentsByDate(fecha, asesorId);
     const slots = generateDailyTimeSlots({
       dateString: fecha,
-      slotDuration: duracion,
+      slotDuration: duracionValidada,
       existingAppointments,
       currentTime: clock(),
     });

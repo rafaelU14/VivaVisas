@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { AppDataSource } from '../../database/data-source.js';
 
 function getJwtSecret() {
   const secret = process.env.JWT_SECRET;
@@ -31,26 +32,35 @@ export function verifyToken(token) {
   if (parts.length !== 3) return null;
 
   const [header, payload, signature] = parts;
+
+  let headerData;
+  try {
+    headerData = JSON.parse(Buffer.from(header, 'base64url').toString('utf-8'));
+  } catch {
+    return null;
+  }
+  if (headerData?.alg !== 'HS256') return null;
+
   const expectedSignature = crypto
     .createHmac('sha256', getJwtSecret())
     .update(`${header}.${payload}`)
     .digest('base64url');
 
   const a = Buffer.from(signature);
-  const b = Buffer.from(expectedSignature);  
-  if (a.length !== b.length || !crypto.timingSafeEqual(a,b)) return null;
+  const b = Buffer.from(expectedSignature);
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
 
   try {
     const decoded = JSON.parse(Buffer.from(payload, 'base64url').toString('utf-8'));
     const now = Math.floor(Date.now() / 1000);
-    if (decoded.exp && decoded.exp < now) return null;
+    if (!decoded.exp || decoded.exp < now) return null;
     return decoded;
   } catch {
     return null;
   }
 }
 
-export function verifyAuthToken(req, res, next) {
+export async function verifyAuthToken(req, res, next) {
   const authHeader = req.headers.authorization;
 
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
@@ -59,17 +69,31 @@ export function verifyAuthToken(req, res, next) {
     });
   }
 
-  const token = authHeader.split(' ')[1];
-  const decoded = verifyToken(token);
-
+  const decoded = verifyToken(authHeader.split(' ')[1]);
   if (!decoded) {
-    return res.status(403).json({
-      error: 'Acceso prohibido: Token inválido o expirado.',
+    return res.status(401).json({
+      error: 'Token inválido o expirado.',
     });
   }
 
-  req.user = decoded;
-  next();
+  try {
+    const rows = await AppDataSource.query(
+      'SELECT role, status FROM usuarios WHERE id = $1',
+      [decoded.id]
+    );
+    const usuario = rows[0];
+
+    if (!usuario || usuario.status === false) {
+      return res.status(403).json({
+        error: 'Cuenta inactiva o inexistente. Contacte al administrador.',
+      });
+    }
+
+    req.user = { ...decoded, role: usuario.role };
+    return next();
+  } catch (error) {
+    return next(error);
+  }
 }
 
 export function requireRoles(...allowedRoles) {
@@ -86,6 +110,6 @@ export function requireRoles(...allowedRoles) {
       });
     }
 
-    next()
+    return next();
   };
 }

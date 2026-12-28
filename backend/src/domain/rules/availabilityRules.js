@@ -119,9 +119,11 @@ export function generateDailyTimeSlots({
 
       if (!conflict.hasConflict) {
         slots.push({
-          start: cursor.toISOString(),
-          end: slotEnd.toISOString(),
-          label: `${formatTimeString(cursor)} - ${formatTimeString(slotEnd)}`,
+          hora_inicio: formatTimeString(cursor),
+          hora_fin: formatTimeString(slotEnd),
+          inicio: cursor.toISOString(),
+          fin: slotEnd.toISOString(),
+          duracion_minutos: duration,
         });
       }
     }

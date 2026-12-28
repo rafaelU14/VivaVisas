@@ -109,8 +109,9 @@ export async function updateClient(id, data) {
     id,
   ];
 
-  const results = await AppDataSource.query(query, params);
-  return results[0] || null;
+  // TypeORM devuelve [filas, cantidad] en UPDATE.
+  const [rows] = await AppDataSource.query(query, params);
+  return rows[0] || null;
 }
 
 export async function softDeleteClient(id) {
@@ -121,6 +122,6 @@ export async function softDeleteClient(id) {
     WHERE id = $1 AND activo = true
     RETURNING id, activo
   `;
-  const results = await AppDataSource.query(query, [id]);
-  return results[0] || null;
+  const [rows] = await AppDataSource.query(query, [id]);
+  return rows[0] || null;
 }

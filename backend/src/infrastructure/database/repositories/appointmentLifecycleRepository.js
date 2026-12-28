@@ -43,7 +43,8 @@ export async function findOverlappingAppointments(qr, { advisorId, startTime, en
 }
 
 export async function updateAppointmentSchedule(qr, { id, startTime, endTime, motivo }) {
-  const rows = await qr.query(
+  // TypeORM devuelve [filas, cantidad] en UPDATE.
+  const [rows] = await qr.query(
     `
     UPDATE citas
     SET fecha_inicio = $2,
@@ -61,7 +62,8 @@ export async function updateAppointmentSchedule(qr, { id, startTime, endTime, mo
 }
 
 export async function updateAppointmentStatus(qr, { id, estado, motivo = null }) {
-  const rows = await qr.query(
+  // TypeORM devuelve [filas, cantidad] en UPDATE.
+  const [rows] = await qr.query(
     `
     UPDATE citas
     SET estado = $2,

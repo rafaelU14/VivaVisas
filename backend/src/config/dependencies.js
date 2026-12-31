@@ -5,6 +5,8 @@ import { makeCreateAppointment } from '../application/useCases/appointments/crea
 import { makeRescheduleAppointment } from '../application/useCases/appointments/rescheduleAppointment.js';
 import { makeCancelAppointment } from '../application/useCases/appointments/cancelAppointment.js';
 import { makeGetAvailability } from '../application/useCases/appointments/getAvailability.js';
+import { makeSyncAppointmentToCalendar } from '../application/useCases/appointments/syncAppointmentToCalendar.js';
+import { googleCalendarGateway } from '../infrastructure/external/gateways/googleCalendarGateway.js';
 
 const unifiedAppointmentRepository = {
   ...appointmentRepository,
@@ -50,8 +52,14 @@ const unitOfWork = {
     appointmentLifecycleRepository.withTransaction((qr) => work(makeTransactionalRepository(qr))),
 };
 
+export const syncAppointmentToCalendar = makeSyncAppointmentToCalendar({
+  appointmentRepository: unifiedAppointmentRepository,
+  calendarGateway: googleCalendarGateway,
+});
+
 export const createAppointmentUseCase = makeCreateAppointment({
   appointmentRepository: unifiedAppointmentRepository,
+  onCreated: (appointmentId) => syncAppointmentToCalendar(appointmentId),
 });
 
 export const rescheduleAppointmentUseCase = makeRescheduleAppointment({

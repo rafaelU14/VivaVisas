@@ -138,3 +138,9 @@ export async function findAppointmentById(id) {
   );
   return rows[0] || null;
 }
+export async function saveCalendarSyncResult({ id, googleEventId, syncStatus }) {
+  await AppDataSource.query(
+    `UPDATE citas SET google_event_id = $2, sync_status = $3, updated_at = NOW() WHERE id = $1`,
+    [id, googleEventId, syncStatus]
+  );
+}

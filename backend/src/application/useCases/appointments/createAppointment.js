@@ -5,7 +5,7 @@ import {
 } from '../../../domain/rules/availabilityRules.js';
 import { assertAppointmentRepositoryPort } from '../../ports/appointmentRepositoryPort.js';
 
-export function makeCreateAppointment({ appointmentRepository }) {
+export function makeCreateAppointment({ appointmentRepository, onCreated }) {
   assertAppointmentRepositoryPort(appointmentRepository);
 
   return async function createAppointment(data) {
@@ -40,6 +40,14 @@ export function makeCreateAppointment({ appointmentRepository }) {
       );
     }
 
-    return appointmentRepository.createAppointment(data);
+    const created = await appointmentRepository.createAppointment(data);
+
+    if (typeof onCreated === 'function' && created?.id) {
+      Promise.resolve()
+        .then(() => onCreated(created.id))
+        .catch(() => {});
+    }
+
+    return created;
   };
 }

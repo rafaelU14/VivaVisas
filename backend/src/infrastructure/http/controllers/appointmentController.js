@@ -1,54 +1,99 @@
-import { generateDailyTimeSlots } from '../../external/services/availabilityService.js';
+import {
+  createAppointmentUseCase,
+  getAvailabilityUseCase,
+} from '../../../config/dependencies.js';
 import * as appointmentRepository from '../../database/repositories/appointmentRepository.js';
+import { ForbiddenError } from '../../../domain/errors/DomainError.js';
 
-export async function getAvailability(req, res) {
+const ADVISOR_ROLE = 'ADVISOR';
+
+function isAdvisor(user) {
+  return user?.role === ADVISOR_ROLE;
+}
+
+export async function getAvailability(req, res, next) {
   try {
     const { fecha, duracion, asesorId } = req.query;
+    const result = await getAvailabilityUseCase({
+      fecha,
+      duracion: duracion !== undefined ? Number(duracion) : 60,
+      asesorId: asesorId ? Number(asesorId) : null,
+    });
+    return res.status(200).json(result);
+  } catch (error) {
+    return next(error);
+  }
+}
 
-    if (!fecha) {
-      return res.status(400).json({
-        error: 'El parámetro de consulta "fecha" es obligatorio.',
-      });
+export async function createAppointment(req, res, next) {
+  try {
+    const data = { ...req.body };
+
+    if (isAdvisor(req.user)) {
+      if (data.advisorId !== undefined && Number(data.advisorId) !== req.user.id) {
+        throw new ForbiddenError('No puedes crear citas para otro asesor.', 'advisorId');
+      }
+      data.advisorId = req.user.id;
     }
 
-    const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
-    if (!dateRegex.test(fecha.trim())) {
-      return res.status(400).json({
-        error: 'El formato de fecha es inválido. Debe ser YYYY-MM-DD.',
-      });
+    const appointment = await createAppointmentUseCase(data);
+    return res.status(201).json(appointment);
+  } catch (error) {
+    return next(error);
+  }
+}
+
+export async function getAppointments(req, res, next) {
+  try {
+    const { advisorId, clientId, status, from, to, limit, page } = req.query;
+
+    const parsedLimit = Math.min(Math.max(parseInt(limit, 10) || 50, 1), 100);
+    const parsedPage = Math.max(parseInt(page, 10) || 1, 1);
+
+    let scopedAdvisorId = advisorId ? Number(advisorId) : undefined;
+
+    if (isAdvisor(req.user)) {
+      if (scopedAdvisorId !== undefined && scopedAdvisorId !== req.user.id) {
+        throw new ForbiddenError('No puedes consultar citas de otro asesor.', 'advisorId');
+      }
+      scopedAdvisorId = req.user.id;
     }
 
-    const [year, month, day] = fecha.split('-').map(Number);
-    const parsedDate = new Date(year, month - 1, day);
-    if (
-      parsedDate.getFullYear() !== year ||
-      parsedDate.getMonth() !== month - 1 ||
-      parsedDate.getDate() !== day
-    ) {
-      return res.status(400).json({
-        error: 'La fecha proporcionada no es una fecha válida en el calendario.',
-      });
-    }
-
-    const parsedDuration = duracion ? Number(duracion) : 60;
-    const existingAppointments = await appointmentRepository.getAppointmentsByDate(fecha, asesorId);
-
-    const availableSlots = generateDailyTimeSlots({
-      dateString: fecha,
-      slotDuration: isNaN(parsedDuration) ? 60 : parsedDuration,
-      existingAppointments,
-      currentTime: new Date(),
+    const appointments = await appointmentRepository.findAppointments({
+      advisorId: scopedAdvisorId,
+      clientId: clientId ? Number(clientId) : undefined,
+      status: status || undefined,
+      from: from || undefined,
+      to: to || undefined,
+      limit: parsedLimit,
+      offset: (parsedPage - 1) * parsedLimit,
     });
 
     return res.status(200).json({
-      fecha,
-      total_disponibles: availableSlots.length,
-      slots: availableSlots,
+      page: parsedPage,
+      limit: parsedLimit,
+      data: appointments,
     });
   } catch (error) {
-    console.error('Error in getAvailability:', error);
-    return res.status(500).json({
-      error: 'Error interno del servidor al consultar disponibilidad.',
-    });
+    next(error);
+  }
+}
+
+export async function getAppointmentById(req, res, next) {
+  try {
+    const id = Number(req.params.id);
+    const appointment = await appointmentRepository.findAppointmentById(id);
+
+    if (!appointment) {
+      return res.status(404).json({ error: 'La cita indicada no existe.' });
+    }
+
+    if (isAdvisor(req.user) && appointment.advisorId !== req.user.id) {
+      throw new ForbiddenError('No tienes permiso para ver citas de otro asesor.', 'id');
+    }
+
+    return res.status(200).json(appointment);
+  } catch (error) {
+    next(error);
   }
 }

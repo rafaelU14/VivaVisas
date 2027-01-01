@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from 'react';
+import { useAuth } from '../../../context/AuthContext';
+import { getClients } from '../../services/clientService';
 
 const SERVICE_FEES = {
   'Visa B1/B2 Turismo': '$185 USD',
@@ -12,19 +14,22 @@ export default function AppointmentModal({
   onClose,
   appointment,
   newDate,
+  duration = 60,
   onStatusChange,
   onCreateAppointment,
   onReschedule,
 }) {
+  const { token, user } = useAuth();
   const isCreateMode = !appointment && !!newDate;
   const [isRescheduling, setIsRescheduling] = useState(false);
+  const [clients, setClients] = useState([]);
 
   const [formData, setFormData] = useState({
-    clientName: '',
+    clientId: '',
     service: 'Visa B1/B2 Turismo',
     applicants: 1,
     modality: 'Presencial',
-    location: 'Oficina Central — Viva Visas Reforma',
+    location: 'Oficina Viva Viajes',
     estimatedFee: '$185 USD',
     date: '',
     time: '10:00',
@@ -49,15 +54,48 @@ export default function AppointmentModal({
   }, [isOpen]);
 
   useEffect(() => {
+    if (!isOpen || !isCreateMode || !token) return;
+    const controller = new AbortController();
+    getClients({ token, page: 1, limit: 100, signal: controller.signal })
+      .then((data) => {
+        setClients(data.data || data.clients || []);
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [isOpen, isCreateMode, token]);
+
+  useEffect(() => {
     if (newDate) {
-      const datePart = newDate.includes('T') ? newDate.split('T')[0] : newDate;
-      const timePart = newDate.includes('T') ? newDate.split('T')[1].substring(0, 5) : '10:00';
+      const rawDate = newDate.includes('T') ? newDate.split('T')[0] : newDate;
+      const rawTime = newDate.includes('T') ? newDate.split('T')[1].substring(0, 5) : '10:00';
+      const candidate = new Date(`${rawDate}T${rawTime}:00`);
+      const now = new Date();
+
+      let datePart = rawDate;
+      let timePart = rawTime;
+
+      if (candidate < now) {
+        const nextSlot = new Date(now.getTime() + 30 * 60000);
+        const mins = nextSlot.getMinutes();
+        nextSlot.setMinutes(mins < 30 ? 30 : 0, 0, 0);
+        if (mins >= 30) {
+          nextSlot.setHours(nextSlot.getHours() + 1);
+        }
+        const y = nextSlot.getFullYear();
+        const m = String(nextSlot.getMonth() + 1).padStart(2, '0');
+        const d = String(nextSlot.getDate()).padStart(2, '0');
+        const hh = String(nextSlot.getHours()).padStart(2, '0');
+        const mm = String(nextSlot.getMinutes()).padStart(2, '0');
+        datePart = `${y}-${m}-${d}`;
+        timePart = `${hh}:${mm}`;
+      }
+
       setFormData({
-        clientName: '',
+        clientId: '',
         service: 'Visa B1/B2 Turismo',
         applicants: 1,
         modality: 'Presencial',
-        location: 'Oficina Central — Viva Visas Reforma',
+        location: 'Oficina Viva Viajes',
         estimatedFee: '$185 USD',
         date: datePart,
         time: timePart,
@@ -70,12 +108,12 @@ export default function AppointmentModal({
   useEffect(() => {
     if (appointment) {
       const d = new Date(appointment.start);
-      const datePart = d.toISOString().split('T')[0];
+      const datePart = d.toLocaleDateString('en-CA');
       const timePart = d.toTimeString().substring(0, 5);
       setRescheduleData({ date: datePart, time: timePart });
       setIsRescheduling(false);
     }
-  }, [appointment]);
+  }, [appointment?.id, appointment?.start]);
 
   if (!isOpen) return null;
 
@@ -96,7 +134,7 @@ export default function AppointmentModal({
     const defaultLocation =
       modality === 'En línea'
         ? 'https://meet.google.com/viv-visas-asesoria'
-        : 'Oficina Central — Viva Visas Reforma';
+        : 'Oficina Viva Viajes';
     setFormData((prev) => ({
       ...prev,
       modality,
@@ -104,48 +142,51 @@ export default function AppointmentModal({
     }));
   };
 
-  const handleCreateSubmit = (e) => {
+  const handleCreateSubmit = async (e) => {
     e.preventDefault();
-    if (!formData.clientName.trim()) {
-      alert('Por favor, ingresa el nombre del cliente.');
+    if (!formData.clientId) {
+      alert('Por favor, selecciona un cliente.');
       return;
     }
-    const startDateTime = `${formData.date}T${formData.time}:00`;
-    const [hours, minutes] = formData.time.split(':').map(Number);
-    const endHour = String(hours + 1).padStart(2, '0');
-    const endDateTime = `${formData.date}T${endHour}:${String(minutes).padStart(2, '0')}:00`;
-    onCreateAppointment({
-      id: String(Date.now()),
-      clientName: formData.clientName.trim(),
+    const startDate = new Date(`${formData.date}T${formData.time}:00`);
+    const endDate = new Date(startDate.getTime() + duration * 60000);
+    const numericFee = Number(String(formData.estimatedFee).replace(/[^\d.]/g, ''));
+
+    await onCreateAppointment({
+      clientId: Number(formData.clientId),
+      advisorId: Number(user?.id),
       service: formData.service,
-      applicants: Number(formData.applicants) || 1,
-      modality: formData.modality,
-      location: formData.location,
-      estimatedFee: formData.estimatedFee,
-      start: startDateTime,
-      end: endDateTime,
-      status: 'PROGRAMADA',
-      notes: formData.notes.trim() || 'Sin notas adicionales.',
+      modality: formData.modality === 'En línea' ? 'VIRTUAL' : 'PRESENCIAL',
+      locationOrLink: formData.location,
+      isGroup: (Number(formData.applicants) || 1) > 1,
+      applicantsCount: Number(formData.applicants) || 1,
+      startTime: startDate.toISOString(),
+      endTime: endDate.toISOString(),
+      estimatedFee: isNaN(numericFee) ? 0 : numericFee,
+      notes: formData.notes.trim() || undefined,
     });
     handleModalClose();
   };
 
-  const handleRescheduleSubmit = (e) => {
+  const handleRescheduleSubmit = async (e) => {
     e.preventDefault();
-    const newStart = `${rescheduleData.date}T${rescheduleData.time}:00`;
-    const [hours, minutes] = rescheduleData.time.split(':').map(Number);
-    const endHour = String(hours + 1).padStart(2, '0');
-    const newEnd = `${rescheduleData.date}T${endHour}:${String(minutes).padStart(2, '0')}:00`;
-    onReschedule(appointment.id, newStart, newEnd);
+    const startDate = new Date(`${rescheduleData.date}T${rescheduleData.time}:00`);
+    const endDate = new Date(startDate.getTime() + 60 * 60000);
+    await onReschedule(
+      appointment.id,
+      startDate.toISOString(),
+      endDate.toISOString(),
+      'Reprogramada desde el calendario'
+    );
     handleModalClose();
   };
 
-  const handleCancelWithConfirmation = () => {
+  const handleCancelWithConfirmation = async () => {
     const confirmed = window.confirm(
       `¿Estás seguro de que deseas cancelar la cita de ${appointment.clientName}?`
     );
     if (confirmed) {
-      onStatusChange(appointment.id, 'CANCELADA');
+      await onStatusChange(appointment.id, 'CANCELADA', 'Cancelada desde el calendario');
       handleModalClose();
     }
   };
@@ -177,15 +218,20 @@ export default function AppointmentModal({
           <form onSubmit={handleCreateSubmit} style={{ marginTop: '16px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
             <div>
               <label style={labelStyle}>Cliente *</label>
-              <input
-                type="text"
-                placeholder="Nombre completo del cliente"
-                value={formData.clientName}
-                onChange={(e) => setFormData({ ...formData, clientName: e.target.value })}
+              <select
+                value={formData.clientId}
+                onChange={(e) => setFormData({ ...formData, clientId: e.target.value })}
                 required
                 style={inputStyle}
                 autoFocus
-              />
+              >
+                <option value="">Selecciona un cliente...</option>
+                {clients.map((client) => (
+                  <option key={client.id} value={client.id}>
+                    {client.nombres} {client.apellidos}
+                  </option>
+                ))}
+              </select>
             </div>
             <div>
               <label style={labelStyle}>Servicio Consular *</label>
@@ -198,6 +244,17 @@ export default function AppointmentModal({
                   <option key={serviceName} value={serviceName}>{serviceName}</option>
                 ))}
               </select>
+            </div>
+            <div>
+              <label style={labelStyle} htmlFor="apt-date">Fecha *</label>
+              <input
+                id="apt-date"
+                type="date"
+                value={formData.date}
+                onChange={(e) => setFormData({ ...formData, date: e.target.value })}
+                required
+                style={inputStyle}
+              />
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
               <div>
@@ -269,13 +326,13 @@ export default function AppointmentModal({
               <button
                 type="button"
                 onClick={handleModalClose}
-                style={{ ...btnStyle, backgroundColor: '#f1f5f9', color: '#475569' }}
+                className="vv-btn vv-btn--quiet"
               >
-                Cancelar
+                Descartar
               </button>
               <button
                 type="submit"
-                style={{ ...btnStyle, backgroundColor: '#d91e36', color: '#ffffff' }}
+                className="vv-btn vv-btn--primary"
               >
                 Agendar Cita
               </button>
@@ -311,13 +368,13 @@ export default function AppointmentModal({
               <button
                 type="button"
                 onClick={() => setIsRescheduling(false)}
-                style={{ ...btnStyle, backgroundColor: '#f1f5f9', color: '#475569' }}
+                className="vv-btn vv-btn--quiet"
               >
                 Volver
               </button>
               <button
                 type="submit"
-                style={{ ...btnStyle, backgroundColor: '#2563eb', color: '#ffffff' }}
+                className="vv-btn vv-btn--primary"
               >
                 Confirmar Reprogramación
               </button>
@@ -384,7 +441,7 @@ export default function AppointmentModal({
                       {appointment.location}
                     </a>
                   ) : (
-                    <p style={valueStyle}>{appointment.location || 'Oficina Principal'}</p>
+                    <p style={valueStyle}>{appointment.location || 'Oficina'}</p>
                   )}
                 </div>
                 <div>
@@ -405,21 +462,28 @@ export default function AppointmentModal({
                   </div>
                 )}
               </div>
+              {appointment.syncStatus && appointment.syncStatus !== 'SYNCED' && (
+                <p role="status" style={{ color: '#92400e', background: '#fef3c7', padding: '8px 12px', borderRadius: 8 }}>
+                  {appointment.syncStatus === 'FAILED'
+                    ? 'Guardada, pero no se pudo actualizar Google Calendar.'
+                    : 'Guardada. Google Calendar aún no está confirmado.'}
+                </p>
+              )}
               {/* Botones de acción directa */}
               <div style={actionsStyle}>
                 {appointment.status !== 'CANCELADA' && (
                   <button
                     onClick={handleCancelWithConfirmation}
-                    style={{ ...btnStyle, backgroundColor: '#dc2626', color: '#ffffff' }}
+                    className="vv-btn vv-btn--danger"
                   >
-                    Cancelar Cita
+                    Cancelar cita
                   </button>
                 )}
-                {appointment.status === 'PROGRAMADA' && (
+                {['PROGRAMADA', 'REPROGRAMADA'].includes(appointment.status) && (
                   <>
                     <button
                       onClick={() => setIsRescheduling(true)}
-                      style={{ ...btnStyle, backgroundColor: '#2563eb', color: '#ffffff' }}
+                      className="vv-btn vv-btn--outline"
                     >
                       Reprogramar
                     </button>
@@ -428,15 +492,15 @@ export default function AppointmentModal({
                         onStatusChange(appointment.id, 'COMPLETADA');
                         handleModalClose();
                       }}
-                      style={{ ...btnStyle, backgroundColor: '#16a34a', color: '#ffffff' }}
+                      className="vv-btn vv-btn--success"
                     >
-                      Completar
+                      Marcar completada
                     </button>
                   </>
                 )}
                 <button
                   onClick={handleModalClose}
-                  style={{ ...btnStyle, backgroundColor: '#f1f5f9', color: '#475569' }}
+                  className="vv-btn vv-btn--quiet"
                 >
                   Cerrar
                 </button>
@@ -522,12 +586,4 @@ const actionsStyle = {
   borderTop: '1px solid #e2e8f0',
   paddingTop: '16px',
   flexWrap: 'wrap',
-};
-const btnStyle = {
-  padding: '8px 14px',
-  borderRadius: '6px',
-  border: 'none',
-  fontSize: '0.85rem',
-  fontWeight: '600',
-  cursor: 'pointer',
 };

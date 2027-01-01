@@ -1,0 +1,72 @@
+:root {
+  --vv-text: #182338;
+  --vv-muted: #55607a;
+  --vv-line: #e3e8f2;
+  --vv-input: #a9b4cc;
+  --vv-page: #eaf0fa;
+  --vv-navy: #1b2f57;
+  --vv-primary: #2451c7;
+  --vv-blue-bg: #e2ebfc;
+  --vv-blue-text: #1f439e;
+  --vv-warn-bg: #fff0cf;
+  --vv-warn-text: #7a4a00;
+  --vv-warn-line: #c98a12;
+  --vv-ok-bg: #e3f4ea;
+  --vv-ok-text: #125c39;
+  --vv-ok-line: #9fd3b5;
+  --vv-danger: #b3261e;
+  --vv-font: 'Instrument Sans', system-ui, sans-serif;
+}
+
+.admin-layout {
+  font-family: var(--vv-font);
+  color: var(--vv-text);
+  font-size: 16px;
+  letter-spacing: normal;
+  text-align: left;
+}
+.admin-layout :is(button, input, select, textarea) { font-family: inherit; }
+.admin-layout :is(h1, h2, h3) { font-family: var(--vv-font); color: var(--vv-text); }
+.admin-layout h1 { font-size: 2.1rem; font-weight: 600; letter-spacing: -0.02em; margin: 0; }
+.admin-layout h2 { font-size: 1rem; font-weight: 600; letter-spacing: normal; margin: 0; }
+
+/* Botones: una variante por tipo de acción */
+.vv-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.vv-btn:disabled { opacity: 0.55; cursor: default; }
+.vv-btn--primary { background: var(--vv-primary); color: #fff; }
+.vv-btn--inverted { background: #fff; color: var(--vv-navy); }
+.vv-btn--success { background: var(--vv-ok-bg); border-color: var(--vv-ok-line); color: var(--vv-ok-text); }
+.vv-btn--outline { background: #fff; border-color: var(--vv-input); color: var(--vv-text); }
+.vv-btn--danger { background: transparent; color: var(--vv-danger); }
+.vv-btn--danger-solid { background: var(--vv-danger); color: #fff; }
+.vv-btn--quiet { background: transparent; color: var(--vv-muted); text-decoration: underline; }
+
+.vv-card { background: #fff; border-radius: 16px; }
+.vv-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  background: var(--vv-blue-bg);
+  color: var(--vv-blue-text);
+}
+.vv-chip--warn { background: var(--vv-warn-bg); color: var(--vv-warn-text); }
+
+/* Pantallas que aún no tienen diseño propio */
+.admin-layout .panel-card { border: 0; border-radius: 16px; box-shadow: none; }
+.admin-layout :is(.btn-add-client, .btn-primary) { background: var(--vv-primary); border-radius: 10px; }
+.admin-layout :is(.btn-add-client, .btn-primary):hover { background: var(--vv-blue-text); }

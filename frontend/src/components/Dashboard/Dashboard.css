@@ -1,0 +1,36 @@
+.today-subtitle { color: var(--vv-muted); margin: 6px 0 24px; }
+.today-subtitle::first-letter { text-transform: uppercase; }
+.today-grid { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 20px; align-items: start; }
+.today-card { padding: 0 24px 4px; margin-bottom: 20px; }
+.today-card.pending { border-top: 4px solid #e9a21b; }
+.today-card header { display: flex; justify-content: space-between; align-items: center; min-height: 60px; }
+.today-card ul { list-style: none; margin: 0; padding: 0; }
+.today-row {
+  display: grid;
+  grid-template-columns: 64px 44px minmax(0, 1fr) auto;
+  gap: 16px;
+  align-items: center;
+  padding: 18px 0;
+  border-top: 1px solid var(--vv-line);
+}
+.today-row strong, .today-row small { display: block; }
+.today-row small { color: var(--vv-muted); font-size: 0.85rem; }
+.today-avatar { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-size: 0.9rem; font-weight: 600; }
+.today-avatar.violet { background: #e6defa; color: #4b2e9e; }
+.today-avatar.teal { background: #d5eeea; color: #0f5f55; }
+.today-avatar.pink { background: #faddea; color: #962457; }
+.today-avatar.blue { background: #dce7fb; color: #1f439e; }
+.today-avatar.peach { background: #fbe0d3; color: #9a3d12; }
+.today-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.today-empty { border-top: 1px solid var(--vv-line); padding: 18px 0; color: var(--vv-muted); }
+.today-week { padding: 24px; display: flex; flex-direction: column; gap: 12px; }
+.today-week a { color: var(--vv-primary); font-weight: 600; font-size: 0.875rem; text-decoration: none; }
+.today-stat { padding: 16px 20px; border-radius: 12px; background: var(--vv-blue-bg); color: var(--vv-blue-text); font-size: 0.875rem; font-weight: 500; }
+.today-stat.warn { background: var(--vv-warn-bg); color: var(--vv-warn-text); }
+.today-stat b { display: block; font-size: 2rem; font-weight: 600; }
+.today-undo { display: flex; align-items: center; gap: 8px; background: #fff; border-radius: 10px; padding: 0 16px; margin-bottom: 16px; font-size: 0.9rem; }
+@media (max-width: 900px) {
+  .today-grid { grid-template-columns: minmax(0, 1fr); }
+  .today-row { grid-template-columns: 64px 44px minmax(0, 1fr); }
+  .today-actions { grid-column: 1 / -1; }
+}

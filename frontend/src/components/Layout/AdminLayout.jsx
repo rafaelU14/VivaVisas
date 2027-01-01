@@ -1,82 +1,49 @@
-import { useState } from 'react';
-import { NavLink, Outlet } from 'react-router-dom';
+import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../../context/AuthContext';
+import AppointmentsProvider from '../../appointments/AppointmentsProvider';
+import UserMenu from './UserMenu';
 import './AdminLayout.css';
 
 export default function AdminLayout() {
   const { user, logout } = useAuth();
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const navigate = useNavigate();
 
   const navItems = [
-    { to: '/dashboard', label: 'Citas' },
+    { to: '/dashboard', label: 'Hoy' },
+    { to: '/calendario', label: 'Calendario' },
     { to: '/clientes', label: 'Clientes' },
     { to: '/disponibilidad', label: 'Disponibilidad' },
-    ...(user?.role === 'ADMIN'
-      ? [{ to: '/usuarios', label: 'Usuarios' }]
-      : []),
+    ...(user?.role === 'ADMIN' ? [{ to: '/usuarios', label: 'Usuarios' }] : []),
   ];
 
   return (
     <div className="admin-layout">
-      <aside className={`admin-sidebar ${isSidebarOpen ? 'open' : ''}`}>
-        <div className="sidebar-brand">
-          <span className="brand-primary">Viva</span>
-          <span className="brand-accent">Viajes</span>
+      <header className="admin-header">
+        <div className="brand">
+          Viva<span>Viajes</span>
         </div>
-
-        <nav className="sidebar-nav">
+        <nav className="top-nav">
           {navItems.map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              onClick={() => setIsSidebarOpen(false)}
-              className={({ isActive }) =>
-                `sidebar-link ${isActive ? 'active' : ''}`
-              }
-            >
+            <NavLink key={item.to} to={item.to} className="top-link">
               {item.label}
             </NavLink>
           ))}
         </nav>
-      </aside>
+        <button
+          type="button"
+          className="vv-btn vv-btn--inverted"
+          onClick={() => navigate('/calendario', { state: { newAppointment: true } })}
+        >
+          + Nueva cita
+        </button>
+        <UserMenu user={user} onLogout={logout} />
+      </header>
 
-      {isSidebarOpen && (
-        <div
-          className="sidebar-backdrop"
-          onClick={() => setIsSidebarOpen(false)}
-        />
-      )}
-
-      <div className="admin-main">
-        <header className="admin-header">
-          <button
-            type="button"
-            className="menu-toggle"
-            onClick={() => setIsSidebarOpen((prev) => !prev)}
-            aria-label="Abrir menú"
-          >
-            ☰
-          </button>
-
-          <div className="header-profile">
-            <div className="profile-info">
-              <span className="profile-name">
-                {user?.nombre || user?.email}
-              </span>
-              {user?.role && (
-                <span className="profile-role">{user.role}</span>
-              )}
-            </div>
-            <button type="button" className="logout-button" onClick={logout}>
-              Cerrar sesión
-            </button>
-          </div>
-        </header>
-
-        <main className="admin-content">
+      <main className="admin-content">
+        <AppointmentsProvider>
           <Outlet />
-        </main>
-      </div>
+        </AppointmentsProvider>
+      </main>
     </div>
   );
 }

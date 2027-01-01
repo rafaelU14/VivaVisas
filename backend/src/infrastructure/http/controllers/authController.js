@@ -1,8 +1,15 @@
+import crypto from 'node:crypto';
 import { ILike } from 'typeorm';
 import { AppDataSource } from '../../database/data-source.js';
 import { Usuario } from '../../database/entities/User.js';
 import { signToken } from '../middlewares/authMiddleware.js';
-import { comparePassword } from '../utils/passwordService.js';
+import { comparePassword, hashPassword } from '../utils/passwordService.js';
+
+const INVALID_CREDENTIALS = 'Correo o contraseña incorrectos.';
+
+// Se compara contra este hash cuando el correo no existe, para que el tiempo
+// de respuesta no revele qué correos están registrados.
+const dummyHash = hashPassword(crypto.randomUUID());
 
 export async function login(req, res) {
   try {
@@ -18,17 +25,16 @@ export async function login(req, res) {
       where: { email: ILike(cleanEmail) },
     });
 
-    if (!usuario) {
-      return res.status(401).json({ error: 'Credenciales inválidas. Usuario no registrado.' });
+    const isMatch = await comparePassword(
+      password.trim(),
+      usuario?.password || (await dummyHash)
+    );
+    if (!usuario?.password || !isMatch) {
+      return res.status(401).json({ error: INVALID_CREDENTIALS });
     }
 
     if (usuario.status === false) {
       return res.status(403).json({ error: 'Cuenta inactiva. Contacte al administrador.' });
-    }
-
-    const isMatch = await comparePassword(password.trim(), usuario.password);
-    if (!isMatch) {
-      return res.status(401).json({ error: 'Credenciales inválidas. Contraseña incorrecta.' });
     }
 
     usuario.lastLogin = new Date();

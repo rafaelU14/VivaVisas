@@ -1,39 +1,32 @@
-.availability-controls {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  align-items: center;
-}
+.availability { max-width: 760px; margin: 0 auto; }
+.availability-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 20px; }
+.segmented { display: flex; padding: 4px; border-radius: 999px; background: #fff; }
+.segmented button { min-height: 36px; padding: 0 16px; border: 0; border-radius: 999px; background: none; color: var(--vv-muted); cursor: pointer; font-size: 0.875rem; font-weight: 500; }
+.segmented button[aria-pressed='true'] { background: var(--vv-navy); color: #fff; }
 
-.availability-field {
-  background-color: #ffffff;
-  color: #1e293b;
-  padding: 9px 12px;
-  font-size: 0.9rem;
-  border: 1.5px solid #e2e8f0;
-  border-radius: 8px;
-  outline: none;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
-}
+.availability-card { overflow: hidden; }
+.week-strip { display: grid; grid-template-columns: 32px repeat(7, minmax(0, 1fr)) 32px; gap: 4px; padding: 16px 12px; border-bottom: 1px solid var(--vv-line); }
+.week-strip button { border: 0; border-radius: 12px; background: none; color: var(--vv-text); cursor: pointer; }
+.week-arrow { font-size: 1.4rem; }
+.week-day { display: flex; flex-direction: column; align-items: center; padding: 8px 0; font-size: 1.15rem; font-weight: 600; }
+.week-day small { font-size: 0.75rem; font-weight: 500; color: var(--vv-muted); }
+.week-strip button:hover { background: var(--vv-page); }
+.week-day.weekend { color: var(--vv-muted); font-weight: 400; }
+.week-strip .week-day[aria-pressed='true'] { background: var(--vv-primary); color: #fff; }
+.week-day[aria-pressed='true'] small { color: #fff; }
 
-.availability-field:focus {
-  border-color: #d91e36;
-  box-shadow: 0 0 0 3px rgba(217, 30, 54, 0.12);
-}
-
-.slots-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 10px;
-}
-
-.slot-item {
-  padding: 11px 14px;
-  border-radius: 8px;
-  border: 1px solid #e2e8f0;
-  background-color: #f8fafc;
-  color: #0f172a;
-  font-weight: 600;
-  font-size: 0.88rem;
-  text-align: center;
+.availability-body { padding: 24px 32px 32px; }
+.availability-date { color: var(--vv-muted); margin-bottom: 20px; }
+.availability-date strong { display: inline-block; color: var(--vv-text); }
+.availability-date strong::first-letter { text-transform: uppercase; }
+.period { display: grid; grid-template-columns: 90px minmax(0, 1fr); gap: 16px; padding: 20px 0; border-top: 1px solid var(--vv-line); }
+.admin-layout .period h2 { font-size: 0.9rem; color: var(--vv-muted); line-height: 40px; }
+.period-slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)); gap: 8px; }
+.slot { min-height: 40px; border: 0; border-radius: 999px; background: var(--vv-blue-bg); color: var(--vv-blue-text); font-size: 0.95rem; font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer; }
+.slot:hover, .slot:focus-visible { background: var(--vv-primary); color: #fff; }
+.availability-empty { color: var(--vv-muted); padding: 20px 0; border-top: 1px solid var(--vv-line); }
+@media (max-width: 600px) {
+  .week-strip { grid-template-columns: 24px repeat(7, minmax(0, 1fr)) 24px; gap: 2px; padding: 12px 4px; }
+  .availability-body { padding: 20px 16px; }
+  .period { grid-template-columns: minmax(0, 1fr); gap: 4px; }
 }

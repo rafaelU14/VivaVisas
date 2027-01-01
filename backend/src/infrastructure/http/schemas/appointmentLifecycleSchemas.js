@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { APPOINTMENT_STATUS } from '../utils/appointmentStatus.js';
+import { APPOINTMENT_STATUS } from '../../../domain/appointments/appointmentStatus.js';
 
 const reasonSchema = z
   .string({ required_error: 'El motivo es obligatorio.' })
@@ -23,7 +23,7 @@ export const cancelAppointmentSchema = z.object({
 });
 
 export const changeAppointmentStatusSchema = z.object({
-  estado: z.enum([APPOINTMENT_STATUS.COMPLETED, APPOINTMENT_STATUS.FORFEIT], {
+  estado: z.enum([APPOINTMENT_STATUS.COMPLETED, APPOINTMENT_STATUS.NO_SHOW], {
     message: 'El estado debe ser COMPLETADA o NO_ASISTIO.',
   }),
 });

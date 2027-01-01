@@ -1,6 +1,6 @@
 import * as repo from '../../database/repositories/appointmentLifecycleRepository.js';
 import { HttpError } from '../../http/utils/httpError.js';
-import { APPOINTMENT_STATUS, isModifiable } from '../../http/utils/appointmentStatus.js';
+import { APPOINTMENT_STATUS, isActiveAppointmentStatus } from '../../../domain/appointments/appointmentStatus.js';
 
 function snapshot(appointment) {
   return {
@@ -27,7 +27,7 @@ async function loadAccessibleAppointment(qr, id, user) {
 }
 
 function assertModifiable(appointment) {
-  if (!isModifiable(appointment.status)) {
+  if (!isActiveAppointmentStatus(appointment.status)) {
     throw new HttpError(
       409,
       `La cita está en estado ${appointment.status} y ya no puede modificarse.`
@@ -73,7 +73,7 @@ export function cancelAppointment({ id, user, motivo, ipAddress }) {
 
     const updated = await repo.updateAppointmentStatus(qr, {
       id,
-      estado: APPOINTMENT_STATUS.CANCELLED,
+      estado: APPOINTMENT_STATUS.CANCELED,
       motivo,
     });
 

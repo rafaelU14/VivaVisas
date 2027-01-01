@@ -1,6 +1,6 @@
 import { AppDataSource } from '../data-source.js';
 import { APPOINTMENT_COLUMNS } from './appointmentRepository.js';
-import { ACTIVE_STATUSES, APPOINTMENT_STATUS } from '../../http/utils/appointmentStatus.js';
+import { ACTIVE_APPOINTMENT_STATUSES, APPOINTMENT_STATUS } from '../../../domain/appointments/appointmentStatus.js';
 
 export async function withTransaction(callback) {
   const queryRunner = AppDataSource.createQueryRunner();
@@ -38,7 +38,7 @@ export async function findOverlappingAppointments(qr, { advisorId, startTime, en
       AND fecha_inicio < $5
       AND fecha_fin > $4
     `,
-    [advisorId, ACTIVE_STATUSES, excludeId, startTime, endTime]
+    [advisorId, ACTIVE_APPOINTMENT_STATUSES, excludeId, startTime, endTime]
   );
 }
 
@@ -74,7 +74,7 @@ export async function updateAppointmentStatus(qr, { id, estado, motivo = null })
     WHERE id = $1
     RETURNING ${APPOINTMENT_COLUMNS}
     `,
-    [id, estado, motivo, estado === APPOINTMENT_STATUS.CANCELLED]
+    [id, estado, motivo, estado === APPOINTMENT_STATUS.CANCELED]
   );
   return rows[0];
 }

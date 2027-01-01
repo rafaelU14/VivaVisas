@@ -1,12 +1,12 @@
 import { APPOINTMENT_STATUS, assertValidStatusTransition } from '../../../domain/appointments/appointmentStatus.js';
 import { ForbiddenError, NotFoundError } from '../../../domain/errors/DomainError.js';
-import { assertAppointmentRepositoryPort } from '../../ports/appointmentRepositoryPort.js';
+import { assertPort } from '../../ports/appointmentRepositoryPort.js';
 
-export function makeCancelAppointment({ appointmentRepository, unitOfWork, onChanged }) {
-  assertAppointmentRepositoryPort(appointmentRepository);
+export function makeCancelAppointment({ unitOfWork, onChanged }) {
 
   return async function cancelAppointment({ id, motivo, actor, ip }) {
     const result = await unitOfWork.run(async (repo) => {
+      assertPort(repo, ['findAppointmentForUpdate', 'updateStatus', 'logAudit']);
       const existing = await repo.findAppointmentForUpdate(id);
       if (!existing) {
         throw new NotFoundError('La cita indicada no existe.', 'id');

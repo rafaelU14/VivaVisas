@@ -9,8 +9,8 @@ const generate = (overrides = {}) =>
     ...overrides,
   });
 
-describe('Formato de los horarios disponibles', () => {
-  it('entrega los campos que usa la vista de disponibilidad', () => {
+describe('Available slot format', () => {
+  it('returns the fields used by the availability view', () => {
     expect(generate()[0]).toEqual({
       hora_inicio: '09:00',
       hora_fin: '10:00',
@@ -20,13 +20,13 @@ describe('Formato de los horarios disponibles', () => {
     });
   });
 
-  it('permite agrupar los horarios en mañana y tarde', () => {
+  it('allows grouping slots into morning and afternoon', () => {
     const slots = generate();
     expect(slots.filter((s) => s.hora_inicio < '12:00')).toHaveLength(3);
     expect(slots.filter((s) => s.hora_inicio >= '12:00')).toHaveLength(5);
   });
 
-  it('omite el horario ocupado por una cita activa', () => {
+  it('skips the slot taken by an active appointment', () => {
     const slots = generate({
       existingAppointments: [
         {

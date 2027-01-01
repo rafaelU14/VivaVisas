@@ -3,10 +3,10 @@ import {
   generateDailyTimeSlots,
   validateDuration,
 } from '../../../domain/rules/availabilityRules.js';
-import { assertAppointmentRepositoryPort } from '../../ports/appointmentRepositoryPort.js';
+import { assertPort } from '../../ports/appointmentRepositoryPort.js';
 
 export function makeGetAvailability({ appointmentRepository, clock = () => new Date() }) {
-  assertAppointmentRepositoryPort(appointmentRepository);
+  assertPort(appointmentRepository, ['getAppointmentsByDate']);
 
   return async function getAvailability({ fecha, duracion = 60, asesorId = null }) {
     if (!fecha || !/^\d{4}-\d{2}-\d{2}$/.test(String(fecha).trim())) {

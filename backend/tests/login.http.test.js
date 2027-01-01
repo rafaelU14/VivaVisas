@@ -30,8 +30,8 @@ afterAll(async () => {
   await server.close();
 });
 
-describe('Inicio de sesión', () => {
-  it('no revela si el correo existe o si la cuenta está inactiva', async () => {
+describe('Login', () => {
+  it('does not reveal whether the email exists or the account is inactive', async () => {
     const compare = vi.spyOn(bcrypt, 'compare');
 
     const unknown = await login('nadie@ejemplo.com', 'incorrecta');
@@ -45,13 +45,13 @@ describe('Inicio de sesión', () => {
     expect(inactive).toEqual(unknown);
   });
 
-  it('informa la cuenta inactiva solo con la contraseña correcta', async () => {
+  it('reports an inactive account only with the correct password', async () => {
     const res = await login('inactiva@ejemplo.com', PASSWORD);
     expect(res.status).toBe(403);
     expect(res.body.token).toBeUndefined();
   });
 
-  it('entrega un token con credenciales correctas', async () => {
+  it('returns a token for valid credentials', async () => {
     const res = await login('activa@ejemplo.com', PASSWORD);
     expect(res.status).toBe(200);
     expect(res.body.token).toEqual(expect.any(String));

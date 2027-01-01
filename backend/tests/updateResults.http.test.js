@@ -50,18 +50,18 @@ beforeEach(() => {
   };
 });
 
-describe('Resultados de UPDATE', () => {
-  it('dar de baja un cliente inexistente responde 404', async () => {
+describe('UPDATE results', () => {
+  it('deactivating a missing client returns 404', async () => {
     const res = await server.request('DELETE', '/api/clientes/999', { token });
     expect(res.status).toBe(404);
   });
 
-  it('dar de baja un cliente existente responde 200', async () => {
+  it('deactivating an existing client returns 200', async () => {
     const res = await server.request('DELETE', '/api/clientes/1', { token });
     expect(res.status).toBe(200);
   });
 
-  it('editar un cliente devuelve el objeto actualizado', async () => {
+  it('editing a client returns the updated object', async () => {
     const res = await server.request('PUT', '/api/clientes/1', {
       token,
       body: { nombres: 'Ana', apellidos: 'Paz', email: 'ana@ejemplo.com', telefono: '+593991234567' },
@@ -70,7 +70,7 @@ describe('Resultados de UPDATE', () => {
     expect(res.body).toMatchObject({ id: 1, nombres: 'Ana' });
   });
 
-  it('cancelar devuelve la cita cancelada', async () => {
+  it('canceling returns the canceled appointment', async () => {
     const res = await server.request('PATCH', '/api/citas/10/cancelar', {
       token,
       body: { motivo: 'Viaje' },
@@ -79,7 +79,7 @@ describe('Resultados de UPDATE', () => {
     expect(res.body).toMatchObject({ id: 10, status: 'CANCELADA' });
   });
 
-  it('reprogramar devuelve la cita con su nuevo horario', async () => {
+  it('rescheduling returns the appointment with its new time', async () => {
     const startTime = '2027-01-05T15:00:00.000Z';
     const res = await server.request('PATCH', '/api/citas/10/reprogramar', {
       token,
@@ -89,7 +89,7 @@ describe('Resultados de UPDATE', () => {
     expect(res.body).toMatchObject({ id: 10, status: 'REPROGRAMADA', startTime });
   });
 
-  it.each(['COMPLETADA', 'NO_ASISTIO'])('cambiar a %s audita el nuevo estado', async (estado) => {
+  it.each(['COMPLETADA', 'NO_ASISTIO'])('changing to %s audits the new status', async (estado) => {
     const res = await server.request('PATCH', '/api/citas/10/estado', { token, body: { estado } });
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({ id: 10, status: estado });

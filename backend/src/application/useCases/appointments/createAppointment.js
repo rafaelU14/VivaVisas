@@ -3,10 +3,10 @@ import {
   validateAppointmentConflict,
   validateDuration,
 } from '../../../domain/rules/availabilityRules.js';
-import { assertAppointmentRepositoryPort } from '../../ports/appointmentRepositoryPort.js';
+import { assertPort } from '../../ports/appointmentRepositoryPort.js';
 
 export function makeCreateAppointment({ appointmentRepository, onCreated }) {
-  assertAppointmentRepositoryPort(appointmentRepository);
+  assertPort(appointmentRepository, ['clientExists', 'advisorExists', 'getAppointmentsByDate', 'createAppointment']);
 
   return async function createAppointment(data) {
     const duracionMinutos = (new Date(data.endTime) - new Date(data.startTime)) / 60000;

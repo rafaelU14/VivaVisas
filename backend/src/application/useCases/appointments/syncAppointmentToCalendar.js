@@ -1,5 +1,6 @@
 const DEFAULT_SERVICE_LABEL = 'Cita';
 const isEventGone = (error) => [404, 410].includes(Number(error.response?.status ?? error.code));
+import { assertPort } from "../../ports/appointmentRepositoryPort.js";
 
 export function mapAppointmentToCalendarEvent(appointment) {
   const clientName = appointment.clientName || 'Cliente sin nombre';
@@ -28,6 +29,7 @@ export function mapAppointmentToCalendarEvent(appointment) {
 
 // Never throws: a calendar failure must not corrupt or roll back the local appointment.
 export function makeSyncAppointmentToCalendar({ appointmentRepository, calendarGateway, logger = console }) {
+  assertPort(appointmentRepository, ['findAppointmentById', 'saveCalendarSyncResult']);
   return async function syncAppointmentToCalendar(appointmentId) {
     let currentEventId = null;
 

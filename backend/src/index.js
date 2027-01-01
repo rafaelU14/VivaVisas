@@ -1,72 +1,57 @@
-import express from 'express';
-import cors from 'cors';
-import dotenv from 'dotenv';
-import { AppDataSource } from './data-source.js';
-import { Usuario } from './entities/Usuario.js';
+import 'dotenv/config';
+import { ILike } from 'typeorm';
+import app from './infrastructure/http/app.js';
+import { AppDataSource } from './infrastructure/database/data-source.js';
+import { Usuario } from './infrastructure/database/entities/User.js';
+import { hashPassword } from './infrastructure/http/utils/passwordService.js';
+import { assertJwtSecret } from './infrastructure/http/middlewares/authMiddleware.js';
 
-dotenv.config();
-
-const app = express();
 const PORT = process.env.PORT || 4000;
 
-// Middlewares
-app.use(cors());
-app.use(express.json());
+async function ensureInitialAdmin() {
+  const adminEmail = process.env.ADMIN_EMAIL;
+  if (!adminEmail) return;
 
-// Repositorio de TypeORM para Usuario
-const usuarioRepo = AppDataSource.getRepository(Usuario);
+  const usuarioRepo = AppDataSource.getRepository(Usuario);
+  const exists = await usuarioRepo.findOne({ where: { email: ILike(adminEmail) } });
 
-// Rutas
-app.get('/', (req, res) => {
-  res.json({ message: 'Backend de VivaVisas funcionando correctamente con TypeORM' });
-});
-
-app.get('/api/health', (req, res) => {
-  res.json({
-    status: 'ok',
-    database: AppDataSource.isInitialized ? 'conectada' : 'desconectada',
-    timestamp: new Date().toISOString()
-  });
-});
-
-// Obtener todos los usuarios (sin SQL)
-app.get('/api/usuarios', async (req, res) => {
-  try {
-    const usuarios = await usuarioRepo.find({
-      order: { id: 'DESC' }
-    });
-    res.json(usuarios);
-  } catch (error) {
-    console.error('Error al obtener usuarios:', error);
-    res.status(500).json({ error: 'Error al obtener usuarios' });
+  if (exists) {
+    console.log('El administrador inicial ya existe. No se realizaron cambios.');
+    return;
   }
-});
 
-// Crear un nuevo usuario (sin SQL)
-app.post('/api/usuarios', async (req, res) => {
-  try {
-    const { nombre, email } = req.body;
-    if (!nombre || !email) {
-      return res.status(400).json({ error: 'nombre y email son requeridos' });
-    }
-
-    const nuevoUsuario = usuarioRepo.create({ nombre, email });
-    const guardado = await usuarioRepo.save(nuevoUsuario);
-    res.status(201).json(guardado);
-  } catch (error) {
-    console.error('Error al crear usuario:', error);
-    res.status(500).json({ error: error.message || 'Error al crear usuario' });
+  if (!process.env.ADMIN_PASSWORD) {
+    throw new Error('ADMIN_PASSWORD es obligatorio para crear el administrador inicial.');
   }
-});
 
-// Inicializar la conexión a Neon con TypeORM y luego levantar el servidor Express
-AppDataSource.initialize()
-  .then(() => {
-    console.log(' Conexión a Neon PostgreSQL exitosa con TypeORM');
-    app.listen(PORT, () => {
-      console.log(` Servidor backend corriendo en http://localhost:${PORT}`);
-    });
-  })
-  .catch((error) => {
-    console.error('❌ Error al conectar con la base de datos Neon:', error);
+  const adminUser = usuarioRepo.create({
+    nombre: process.env.ADMIN_NAME || 'Admin',
+    email: adminEmail,
+    password: await hashPassword(process.env.ADMIN_PASSWORD),
+    role: 'ADMIN',
+    status: true,
   });
+
+  await usuarioRepo.save(adminUser);
+  console.log('Administrador inicial creado desde las variables de entorno.');
+}
+
+async function start() {
+  try {
+    assertJwtSecret();
+
+    await AppDataSource.initialize();
+    console.log('Conexión a la base de datos exitosa con TypeORM');
+
+    await ensureInitialAdmin();
+  } catch (error) {
+    console.error('Error al iniciar el backend:', error.message);
+    process.exit(1);
+  }
+
+  app.listen(PORT, () => {
+    console.log(`Servidor backend corriendo en http://localhost:${PORT}`);
+  });
+}
+
+start();

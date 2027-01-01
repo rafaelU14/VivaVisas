@@ -38,10 +38,12 @@ function renderEvent({ event }) {
 }
 
 export default function CalendarView() {
-  const { appointments, addAppointment, setStatus, reschedule } = useAppointments();
+  const { appointments, addAppointment, setStatus, reschedule, reload } = useAppointments();
   const location = useLocation();
   const navigate = useNavigate();
-  const [selectedAppointment, setSelectedAppointment] = useState(null);
+  const [selectedId, setSelectedId] = useState(null);
+  // Se lee de la lista para que el modal muestre los datos más recientes
+  const selectedAppointment = appointments.find((apt) => apt.id === selectedId) ?? null;
   const [selectedDate, setSelectedDate] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
@@ -70,14 +72,15 @@ export default function CalendarView() {
 
   // Clic en una cita existente -> Abre modal en modo "Detalle"
   const handleEventClick = (info) => {
-    setSelectedAppointment(info.event.extendedProps);
+    setSelectedId(info.event.id);
+    reload();
     setSelectedDate(null);
     setIsModalOpen(true);
   };
 
   // Clic en franja o día vacío -> Abre modal en modo "Agendar Nueva Cita"
   const handleDateClick = (info) => {
-    setSelectedAppointment(null);
+    setSelectedId(null);
     setSelectedDate(info.dateStr);
     setIsModalOpen(true);
   };

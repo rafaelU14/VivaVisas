@@ -52,6 +52,7 @@ export async function updateAppointmentSchedule(qr, { id, startTime, endTime, mo
         estado = $4,
         reprogramaciones = reprogramaciones + 1,
         motivo_cambio = $5,
+        sync_status = 'PENDING',
         updated_at = now()
     WHERE id = $1
     RETURNING ${APPOINTMENT_COLUMNS}
@@ -68,11 +69,12 @@ export async function updateAppointmentStatus(qr, { id, estado, motivo = null })
     UPDATE citas
     SET estado = $2,
         motivo_cambio = COALESCE($3, motivo_cambio),
+        sync_status = CASE WHEN $4::boolean THEN 'PENDING' ELSE sync_status END,
         updated_at = now()
     WHERE id = $1
     RETURNING ${APPOINTMENT_COLUMNS}
     `,
-    [id, estado, motivo]
+    [id, estado, motivo, estado === APPOINTMENT_STATUS.CANCELLED]
   );
   return rows[0];
 }

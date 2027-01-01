@@ -42,6 +42,7 @@ export function toAppointment(row) {
     notes: row.notes ?? '',
     rescheduleCount: row.rescheduleCount,
     changeReason: row.changeReason,
+    syncStatus: row.syncStatus,
   };
 }
 

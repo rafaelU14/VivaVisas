@@ -2,11 +2,11 @@ import { APPOINTMENT_STATUS, assertValidStatusTransition } from '../../../domain
 import { ForbiddenError, NotFoundError } from '../../../domain/errors/DomainError.js';
 import { assertAppointmentRepositoryPort } from '../../ports/appointmentRepositoryPort.js';
 
-export function makeCancelAppointment({ appointmentRepository, unitOfWork }) {
+export function makeCancelAppointment({ appointmentRepository, unitOfWork, onChanged }) {
   assertAppointmentRepositoryPort(appointmentRepository);
 
   return async function cancelAppointment({ id, motivo, actor, ip }) {
-    return unitOfWork.run(async (repo) => {
+    const result = await unitOfWork.run(async (repo) => {
       const existing = await repo.findAppointmentForUpdate(id);
       if (!existing) {
         throw new NotFoundError('La cita indicada no existe.', 'id');
@@ -36,5 +36,14 @@ export function makeCancelAppointment({ appointmentRepository, unitOfWork }) {
 
       return updated;
    });
+
+   if (typeof onChanged === 'function') {
+      Promise.resolve()
+        .then(() => onChanged(id))
+        .catch((error) => console.error(`[calendar-sync] Cita ${id}: ${error.message}`));
+    }
+
+    return result;
+
   };
 }

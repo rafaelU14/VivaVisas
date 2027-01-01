@@ -20,9 +20,10 @@ export const APPOINTMENT_COLUMNS = `
   updated_at AS "updatedAt"
 `;
 
-// Lecturas para el calendario: agrega el nombre del cliente.
 const APPOINTMENT_WITH_CLIENT_COLUMNS = `
   ${APPOINTMENT_COLUMNS},
+  google_event_id AS "googleEventId",
+  sync_status AS "syncStatus",
   (
     SELECT cl.nombres || ' ' || cl.apellidos
     FROM clientes cl

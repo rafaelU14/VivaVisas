@@ -113,7 +113,7 @@ export default function AppointmentModal({
       setRescheduleData({ date: datePart, time: timePart });
       setIsRescheduling(false);
     }
-  }, [appointment]);
+  }, [appointment?.id, appointment?.start]);
 
   if (!isOpen) return null;
 
@@ -462,6 +462,13 @@ export default function AppointmentModal({
                   </div>
                 )}
               </div>
+              {appointment.syncStatus && appointment.syncStatus !== 'SYNCED' && (
+                <p role="status" style={{ color: '#92400e', background: '#fef3c7', padding: '8px 12px', borderRadius: 8 }}>
+                  {appointment.syncStatus === 'FAILED'
+                    ? 'Guardada, pero no se pudo actualizar Google Calendar.'
+                    : 'Guardada. Google Calendar aún no está confirmado.'}
+                </p>
+              )}
               {/* Botones de acción directa */}
               <div style={actionsStyle}>
                 {appointment.status !== 'CANCELADA' && (

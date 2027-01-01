@@ -3,11 +3,11 @@ import { ConflictError, ForbiddenError, NotFoundError } from '../../../domain/er
 import { validateAppointmentConflict } from '../../../domain/rules/availabilityRules.js';
 import { assertAppointmentRepositoryPort } from '../../ports/appointmentRepositoryPort.js';
 
-export function makeRescheduleAppointment({ appointmentRepository, unitOfWork }) {
+export function makeRescheduleAppointment({ appointmentRepository, unitOfWork, onChanged }) {
   assertAppointmentRepositoryPort(appointmentRepository);
 
   return async function rescheduleAppointment({ id, startTime, endTime, motivo, actor, ip }) {
-    return unitOfWork.run(async (repo) => {
+    const result = await unitOfWork.run(async (repo) => {
       const existing = await repo.findAppointmentForUpdate(id);
       if (!existing) {
         throw new NotFoundError('La cita indicada no existe.', 'id');
@@ -60,5 +60,13 @@ export function makeRescheduleAppointment({ appointmentRepository, unitOfWork })
 
       return updated;
     }); 
+
+  if (typeof onChanged === 'function') {
+    Promise.resolve()
+      .then(() => onChanged(id))
+      .catch((error) => console.error(`[calendar-sync] Cita ${id}: ${error.message}`));
+  }
+
+  return result;
   };
 }

@@ -479,7 +479,7 @@ export default function AppointmentModal({
                     Cancelar cita
                   </button>
                 )}
-                {appointment.status === 'PROGRAMADA' && (
+                {['PROGRAMADA', 'REPROGRAMADA'].includes(appointment.status) && (
                   <>
                     <button
                       onClick={() => setIsRescheduling(true)}

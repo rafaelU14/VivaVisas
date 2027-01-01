@@ -27,12 +27,6 @@ function createFakeRepo(seed = []) {
       appointments.push(created);
       return created;
     },
-    async findAppointments() {
-      return appointments;
-    },
-    async findAppointmentById(id) {
-      return appointments.find((a) => a.id === id) || null;
-    },
     async findAppointmentForUpdate(id) {
       return appointments.find((a) => a.id === id) || null;
     },
@@ -125,7 +119,6 @@ describe('Appointments Use Cases', () => {
     ]);
 
     const reschedule = makeRescheduleAppointment({ 
-      appointmentRepository: repo,
       unitOfWork: createFakeUnitOfWork(repo), 
     });
 
@@ -178,7 +171,6 @@ describe('Appointments Use Cases', () => {
     ]);
 
     const cancel = makeCancelAppointment({ 
-      appointmentRepository: repo,
       unitOfWork: createFakeUnitOfWork(repo)
     });
     const result = await cancel({
@@ -205,4 +197,17 @@ describe('Appointments Use Cases', () => {
     const res = await getAvailability({ fecha: '2026-12-22', duracion: 60 });
     expect(res.total_disponibles).toBe(8);
   });
+
+  it('cancelAppointment needs only the methods it uses', async () => {
+  const repo = {
+    findAppointmentForUpdate: async () => ({ id: 1, advisorId: 2, status: 'PROGRAMADA' }),
+    updateStatus: async ({ status }) => ({ id: 1, status }),
+    logAudit: async () => {},
+  };
+  const cancel = makeCancelAppointment({ unitOfWork: createFakeUnitOfWork(repo) });
+
+  const result = await cancel({ id: 1, motivo: 'Test', actor: { id: 2, role: 'ADVISOR' } });
+
+  expect(result.status).toBe('CANCELADA');
+});
 });

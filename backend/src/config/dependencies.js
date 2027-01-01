@@ -63,13 +63,11 @@ export const createAppointmentUseCase = makeCreateAppointment({
 });
 
 export const rescheduleAppointmentUseCase = makeRescheduleAppointment({
-  appointmentRepository: unifiedAppointmentRepository,
   unitOfWork,
   onChanged: (appointmentId) => syncAppointmentToCalendar(appointmentId),
 });
 
 export const cancelAppointmentUseCase = makeCancelAppointment({
-  appointmentRepository: unifiedAppointmentRepository,
   unitOfWork,
   onChanged: (appointmentId) => syncAppointmentToCalendar(appointmentId),
 });
